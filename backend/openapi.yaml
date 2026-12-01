@@ -2,27 +2,82 @@ openapi: 3.0.3
 info:
   title: StepSafe Core Service API
   version: 1.0.0
-  description: >
-    Microservice inti StepSafe (Kelompok StepSafe - K01) untuk pelaporan dan
-    validasi kondisi trotoar, kalkulasi Walkability Index, serta ringkasan
-    wawasan area (Area Insight Summarization).
+  description: |
+    ## Tentang StepSafe
+
+    StepSafe adalah microservice untuk membantu pejalan kaki memahami kondisi
+    trotoar di suatu area. Layanan ini menerima laporan kondisi trotoar dari
+    komunitas, memvalidasinya melalui konfirmasi pengguna lain, lalu menyajikan
+    **Walkability Index** dan **Area Insight** berdasarkan laporan yang telah
+    terverifikasi, cuaca, dan kualitas udara.
+
+    API ini ditujukan untuk dua jenis konsumen:
+
+    - **Aplikasi mobile StepSafe:** memakai `Authorization: Bearer <JWT>`.
+    - **Kelompok mitra:** memakai `X-API-Key` untuk akses server-ke-server.
+
+    ## Mulai menggunakan API
+
+    1. Pastikan layanan hidup melalui `GET /health`.
+    2. Untuk aplikasi mobile, daftar melalui `POST /auth/register` atau login
+       melalui `POST /auth/login`.
+    3. Tekan **Authorize**, pilih `BearerAuth`, lalu tempel nilai token JWT.
+       Swagger menambahkan awalan `Bearer` secara otomatis.
+    4. Gunakan `GET /reports`, `GET /walkability`, atau `GET /insights` dengan
+       JWT tersebut.
+    5. Untuk integrasi kelompok, minta satu `X-API-Key` khusus kepada tim
+       StepSafe melalui API Registry kelas. Jangan menyimpan API key pada
+       aplikasi mobile atau repositori publik.
+
+    ## Aturan data penting
+
+    | Topik | Perilaku layanan |
+    | --- | --- |
+    | Laporan baru | Dibuat dengan status `pending` dan masa berlaku 7 hari. |
+    | Verifikasi | Dua aksi `confirm` dari pengguna berbeda selain pelapor mengubah status menjadi `verified`. |
+    | Penolakan | Dua aksi `reject` saat laporan masih `pending` mengubah status menjadi `rejected`. |
+    | Penyelesaian | Dua aksi `resolve` saat laporan `pending` atau `verified` mengubah status menjadi `resolved`. |
+    | Kedaluwarsa | Laporan `pending` dan `verified` yang melewati 7 hari menjadi `expired`. |
+    | Skor | Hanya laporan `verified` memengaruhi Walkability Index. Hambatan disabilitas memiliki penalti 1.5 kali lebih besar. |
+
+    Setiap pengguna hanya dapat memvalidasi satu kali pada satu laporan dan
+    pelapor tidak dapat memvalidasi laporannya sendiri.
+
+    ## Ketahanan integrasi
+
+    Respons `environment` mengambil data Open-Meteo untuk cuaca dan kualitas
+    udara. Bila penyedia eksternal gagal, API tetap merespons dengan nilai
+    lingkungan `null` dan `is_fallback: true`. Konsumen dianjurkan memakai
+    timeout singkat, mempertahankan data yang sudah tampil, dan menampilkan
+    pesan yang jelas bila layanan eksternal tidak tersedia.
+
+    Semua error menggunakan bentuk `{ "error": "CODE", "message": "Pesan jelas" }`.
+    Gunakan data demo untuk pengujian dan jangan mengirim data pribadi pengguna.
 servers:
   - url: /api
-    description: Current Server (otomatis mengikuti localhost atau STB)
+    description: Server yang sedang dibuka Swagger, cocok untuk pengujian lokal atau STB.
   - url: https://stepsafe.stei.fun/api
-    description: Production STB (Cloudflare Tunnel K01)
+    description: Target produksi STB melalui Cloudflare Tunnel K01.
   - url: http://localhost:3000/api
-    description: Local Development
+    description: Backend lokal tanpa Nginx gateway.
 
 tags:
   - name: System
-    description: Pengecekan kesehatan layanan
+    description: Pengecekan kesehatan layanan dan koneksi database.
   - name: Identity & Access
-    description: Registrasi, login JWT, dan profil pengguna
+    description: |
+      Registrasi, login JWT, dan profil pengguna aplikasi mobile. JWT digunakan
+      untuk tindakan yang dilakukan atas nama pengguna, seperti membuat laporan
+      dan memvalidasi laporan.
   - name: Community Reporting
-    description: Pelaporan hambatan trotoar dan validasi silang komunitas
+    description: |
+      Pelaporan kondisi trotoar, pencarian laporan berdasarkan radius, dan
+      validasi silang komunitas. Endpoint baca menerima JWT pengguna atau
+      `X-API-Key` mitra; endpoint tulis memerlukan JWT pengguna.
   - name: Walkability & Insight
-    description: Kalkulasi Walkability Index dan rangkuman kondisi kawasan
+    description: |
+      Kalkulasi Walkability Index dan ringkasan kondisi area. Hasil memakai
+      laporan yang berstatus `verified` serta kondisi lingkungan dari Open-Meteo.
 
 components:
   securitySchemes:
@@ -40,6 +95,7 @@ components:
   schemas:
     ErrorResponse:
       type: object
+      description: Respons galat standar untuk semua endpoint.
       required: [error, message]
       properties:
         error:
@@ -51,6 +107,7 @@ components:
 
     UserProfile:
       type: object
+      description: Profil pengguna yang aman ditampilkan kepada pemilik akun.
       required: [id, name, email, reputation_score, created_at]
       properties:
         id:
@@ -72,6 +129,7 @@ components:
 
     AuthResponse:
       type: object
+      description: Hasil registrasi atau login. Simpan `token` secara aman dan kirim sebagai Bearer JWT.
       required: [token, user]
       properties:
         token:
@@ -82,6 +140,16 @@ components:
 
     ReportCategory:
       type: string
+      description: |
+        Jenis pengamatan trotoar:
+
+        - `broken_surface`: permukaan rusak, berlubang, atau tidak rata.
+        - `blocked_path`: jalur terhalang kendaraan, barang, atau hambatan fisik.
+        - `no_ramp`: akses ramp tidak tersedia.
+        - `no_tactile_paving`: jalur pemandu tunanetra tidak tersedia.
+        - `poor_lighting`: penerangan area tidak memadai.
+        - `flooding`: jalur tergenang atau berisiko genangan.
+        - `good_condition`: kondisi trotoar baik.
       enum:
         - broken_surface
         - blocked_path
@@ -93,6 +161,14 @@ components:
 
     ReportStatus:
       type: string
+      description: |
+        Status siklus hidup laporan:
+
+        - `pending`: laporan baru, belum mencapai konsensus.
+        - `verified`: telah mendapat sedikitnya dua konfirmasi komunitas.
+        - `rejected`: telah mendapat sedikitnya dua penolakan komunitas.
+        - `resolved`: telah mendapat sedikitnya dua konfirmasi penyelesaian.
+        - `expired`: masa berlaku 7 hari telah lewat.
       enum:
         - pending
         - verified
@@ -102,6 +178,12 @@ components:
 
     ValidationAction:
       type: string
+      description: |
+        Aksi yang dilakukan pengguna selain pelapor:
+
+        - `confirm`: kondisi masih terjadi.
+        - `reject`: laporan tidak sesuai kondisi.
+        - `resolve`: kondisi sudah teratasi.
       enum:
         - confirm
         - reject
@@ -109,15 +191,18 @@ components:
 
     CreateReportRequest:
       type: object
+      description: Data pengamatan kondisi trotoar pada satu titik koordinat.
       required: [lat, lng, category, severity, is_disability_barrier]
       properties:
         lat:
           type: number
+          description: Latitude WGS84 titik pengamatan.
           minimum: -90
           maximum: 90
           example: -6.8915
         lng:
           type: number
+          description: Longitude WGS84 titik pengamatan.
           minimum: -180
           maximum: 180
           example: 107.6107
@@ -125,19 +210,23 @@ components:
           $ref: '#/components/schemas/ReportCategory'
         severity:
           type: integer
+          description: Tingkat dampak kondisi, dari 1 ringan sampai 5 sangat berat.
           minimum: 1
           maximum: 5
           example: 4
         is_disability_barrier:
           type: boolean
+          description: Bernilai `true` bila kondisi menjadi hambatan bagi pengguna disabilitas.
           example: true
         description:
           type: string
           maxLength: 500
+          description: Penjelasan singkat yang membantu kontributor lain memeriksa kondisi.
           example: Trotoar depan gerbang tidak memiliki ramp untuk kursi roda.
 
     SidewalkReport:
       type: object
+      description: Laporan trotoar beserta jumlah aksi validasi komunitas.
       required:
         - id
         - reporter_id
@@ -158,6 +247,7 @@ components:
           example: 10
         reporter_id:
           type: integer
+          description: Identitas internal pelapor.
           example: 1
         lat:
           type: number
@@ -180,22 +270,28 @@ components:
           $ref: '#/components/schemas/ReportStatus'
         confirm_count:
           type: integer
+          description: Jumlah konfirmasi bahwa kondisi masih terjadi.
           example: 2
         reject_count:
           type: integer
+          description: Jumlah penolakan terhadap laporan.
           example: 0
         resolve_count:
           type: integer
+          description: Jumlah konfirmasi bahwa kondisi telah teratasi.
           example: 0
         created_at:
           type: string
           format: date-time
+          description: Waktu laporan dibuat dalam UTC.
         expires_at:
           type: string
           format: date-time
+          description: Waktu laporan akan kedaluwarsa dalam UTC bila tidak berubah status sebelumnya.
 
     EnvironmentalConditions:
       type: object
+      description: Data lingkungan dari Open-Meteo yang dipakai pada perhitungan skor.
       required: [source, is_fallback]
       properties:
         temperature_c:
@@ -216,13 +312,16 @@ components:
           example: 14.2
         source:
           type: string
+          description: Sumber data lingkungan.
           example: open-meteo
         is_fallback:
           type: boolean
+          description: Bernilai `true` bila pengambilan data lingkungan tidak berhasil dan nilai lingkungan tidak lengkap.
           example: false
 
     WalkabilityResponse:
       type: object
+      description: Walkability Index untuk lokasi dan radius tertentu.
       required: [lat, lng, radius_m, score, label, verified_report_count, disability_barrier_count, environment]
       properties:
         lat:
@@ -238,10 +337,12 @@ components:
           type: integer
           minimum: 0
           maximum: 100
+          description: Nilai 0 sampai 100 setelah memperhitungkan laporan terverifikasi, hujan, dan AQI.
           example: 72
         label:
           type: string
           enum: [Sangat Layak, Layak, Cukup, Kurang Layak, Tidak Layak]
+          description: Label kategori yang diturunkan dari `score`.
           example: Layak
         verified_report_count:
           type: integer
@@ -254,6 +355,7 @@ components:
 
     AreaInsightResponse:
       type: object
+      description: Ringkasan statistik laporan terverifikasi pada lokasi dan radius tertentu.
       required:
         - lat
         - lng
@@ -280,9 +382,11 @@ components:
           type: number
           minimum: 0
           maximum: 1
+          description: Proporsi laporan terverifikasi yang ditandai sebagai hambatan disabilitas.
           example: 0.4
         dominant_issues:
           type: array
+          description: Daftar kategori laporan terverifikasi, diurutkan dari jumlah terbanyak.
           items:
             type: object
             required: [category, count]
@@ -304,6 +408,11 @@ paths:
     get:
       tags: [System]
       summary: Cek status microservice
+      description: |
+        Endpoint publik untuk memeriksa apakah core service dan PostgreSQL dapat
+        merespons. Gunakan endpoint ini sebelum memulai integrasi atau ketika
+        ingin membedakan gangguan autentikasi dari gangguan layanan.
+      operationId: getHealth
       responses:
         '200':
           description: Layanan berjalan normal
@@ -326,6 +435,10 @@ paths:
     post:
       tags: [Identity & Access]
       summary: Registrasi akun pengguna baru
+      description: |
+        Membuat akun pengguna aplikasi mobile dan langsung mengembalikan JWT.
+        Gunakan token pada respons untuk endpoint yang memerlukan `BearerAuth`.
+      operationId: registerUser
       requestBody:
         required: true
         content:
@@ -370,6 +483,11 @@ paths:
     post:
       tags: [Identity & Access]
       summary: Login pengguna untuk mendapatkan Bearer JWT
+      description: |
+        Memverifikasi email dan password, lalu mengembalikan JWT. Token berlaku
+        sesuai konfigurasi layanan dan perlu dikirim pada setiap permintaan
+        pengguna yang terlindungi.
+      operationId: loginUser
       requestBody:
         required: true
         content:
@@ -403,6 +521,11 @@ paths:
     get:
       tags: [Identity & Access]
       summary: Profil pengguna aktif beserta skor reputasi
+      description: |
+        Mengembalikan profil pemilik JWT yang dikirim. Gunakan endpoint ini saat
+        aplikasi dibuka kembali untuk memastikan token masih valid dan memuat
+        profil pengguna.
+      operationId: getCurrentUser
       security:
         - BearerAuth: []
       responses:
@@ -423,6 +546,12 @@ paths:
     post:
       tags: [Community Reporting]
       summary: Buat laporan kondisi trotoar baru
+      description: |
+        Membuat satu pengamatan pada titik koordinat. Laporan selalu mulai dari
+        status `pending`; respons berhasil hanya menyatakan laporan tersimpan,
+        bukan bahwa kondisi sudah terverifikasi. Foto dan unggah berkas belum
+        didukung oleh endpoint ini.
+      operationId: createReport
       security:
         - BearerAuth: []
       requestBody:
@@ -454,6 +583,15 @@ paths:
     get:
       tags: [Community Reporting]
       summary: Daftar laporan trotoar (dapat difilter radius & status)
+      description: |
+        Mengambil laporan menurut koordinat, radius, dan status opsional. Bila
+        `lat` dan `lng` tidak dikirim, layanan mengembalikan semua laporan yang
+        memenuhi filter status. Radius dalam meter dan hanya digunakan jika
+        kedua koordinat tersedia.
+
+        Endpoint baca ini menerima salah satu dari Bearer JWT atau `X-API-Key`.
+        Kelompok mitra sebaiknya memakai API key khusus kelompoknya.
+      operationId: listReports
       security:
         - BearerAuth: []
         - ApiKeyAuth: []
@@ -474,6 +612,7 @@ paths:
           in: query
           schema:
             $ref: '#/components/schemas/ReportStatus'
+          description: Filter status laporan. Kosongkan untuk semua status.
       responses:
         '200':
           description: Daftar laporan trotoar
@@ -499,6 +638,11 @@ paths:
     get:
       tags: [Community Reporting]
       summary: Detail satu laporan trotoar
+      description: |
+        Mengambil satu laporan dan jumlah aksi `confirm`, `reject`, serta
+        `resolve`. Gunakan hasil ini untuk menampilkan konteks sebelum pengguna
+        memberi validasi baru.
+      operationId: getReportById
       security:
         - BearerAuth: []
         - ApiKeyAuth: []
@@ -531,6 +675,14 @@ paths:
     post:
       tags: [Community Reporting]
       summary: Validasi silang laporan oleh pengguna lain (confirm, reject, resolve)
+      description: |
+        Mencatat satu aksi validasi komunitas. Pelapor tidak dapat memvalidasi
+        laporannya sendiri dan satu akun hanya dapat mengirim satu aksi untuk
+        setiap laporan. Setelah ambang dua aksi sejenis tercapai, status laporan
+        dapat berubah menjadi `verified`, `rejected`, atau `resolved`.
+
+        Periksa status terbaru pada respons, bukan hanya aksi yang dikirim.
+      operationId: validateReport
       security:
         - BearerAuth: []
       parameters:
@@ -584,6 +736,15 @@ paths:
     get:
       tags: [Walkability & Insight]
       summary: Kalkulasi Walkability Index (0-100) pada lokasi dan radius tertentu
+      description: |
+        Menghitung Walkability Index pada titik dan radius yang diminta. Skor
+        memakai laporan berstatus `verified`, penalti lebih besar untuk hambatan
+        disabilitas, serta kondisi hujan dan AQI yang tersedia.
+
+        `verified_report_count` membantu konsumen menilai banyaknya laporan yang
+        digunakan. Periksa `environment.is_fallback`; bila bernilai `true`, data
+        lingkungan dari penyedia eksternal tidak lengkap atau tidak tersedia.
+      operationId: getWalkability
       security:
         - BearerAuth: []
         - ApiKeyAuth: []
@@ -625,6 +786,12 @@ paths:
     get:
       tags: [Walkability & Insight]
       summary: Ringkasan wawasan kondisi trotoar kawasan (Area Insight Summarization)
+      description: |
+        Mengembalikan ringkasan statistik area pada titik dan radius yang
+        diminta: isu dominan, proporsi hambatan disabilitas, Walkability Index,
+        dan kondisi lingkungan. Endpoint ini tidak membuat narasi AI dan tidak
+        menyediakan rute pedestrian.
+      operationId: getAreaInsights
       security:
         - BearerAuth: []
         - ApiKeyAuth: []
