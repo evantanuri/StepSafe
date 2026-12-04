@@ -1,0 +1,141 @@
+# StepSafe Mobile (II3140 PWAM)
+
+Aplikasi React Native (Expo, TypeScript) untuk StepSafe, Kelompok StepSafe K01.
+Pengguna dapat melihat kondisi trotoar dan Walkability Index di suatu area, melaporkan
+hambatan, memvalidasi laporan pengguna lain, dan memeriksa kondisi jalan kaki di sekitar
+tujuan dari kelompok mitra.
+
+- Pengembang: Satria Guna Darma (18224011), Anggota B
+- Backend: `../backend` (Evan Nathanael Tanuri, Anggota A), kontrak resmi `../backend/openapi.yaml`
+- API produksi: `https://stepsafe.stei.fun/api`
+
+## Fitur dan layar
+
+| Layar | Navigasi | Endpoint |
+| --- | --- | --- |
+| Login, Daftar | Stack Auth | `POST /auth/login`, `POST /auth/register` |
+| Peta Walkability | Tab Peta | `GET /walkability`, `GET /reports` |
+| Laporkan Kondisi (form dengan validasi) | Tab Lapor | `POST /reports` |
+| Ringkasan Area | Tab Ringkasan | `GET /insights` |
+| Tujuan Mitra (faskes dan wisata) | Tab Tujuan | API kelompok mitra (lihat bagian Integrasi) |
+| Profil dan reputasi | Tab Profil | `GET /auth/me`, `GET /health` |
+| Detail Laporan dan validasi silang | Stack | `GET /reports/{id}`, `POST /reports/{id}/validate` |
+| Kondisi Sekitar Tujuan | Stack | `GET /walkability`, `GET /reports` |
+
+Penanganan kondisi:
+
+- Loading, error dengan tombol coba lagi, dan data kosong di setiap layar data.
+- Data terakhir disimpan (AsyncStorage) dan ditampilkan beserta waktunya saat server tidak terjangkau.
+- Satu API mitra yang mati tidak menghapus data mitra lain. Ada timeout 6 detik, fallback cache, dan pesan jelas.
+- JWT disimpan di SecureStore. Saat token ditolak (401), pengguna diarahkan login ulang dan draf laporan tetap tersimpan.
+- Area tanpa laporan terverifikasi ditampilkan sebagai "Data belum cukup", bukan skor 100.
+- Tombol validasi mengikuti aturan backend: pelapor tidak bisa memvalidasi laporannya sendiri, satu akun satu kali per laporan, dan tombol hanya muncul pada status yang relevan.
+
+## Menjalankan aplikasi
+
+Prasyarat: Node.js 20 atau lebih baru, aplikasi Expo Go (SDK 58) di HP Android.
+
+```bash
+npm install
+npm run dev
+```
+
+`npm run dev` mendeteksi IP laptop saat ini, menulis `.env.development.local`, lalu menjalankan
+`expo start` dengan QR yang memakai IP yang sama. Jalankan ulang setiap pindah jaringan, karena
+IP laptop (terutama di hotspot HP) bisa berubah.
+
+Pindai QR code dengan Expo Go. HP dan laptop harus berada di jaringan yang sama, dan firewall
+laptop harus mengizinkan port 8081 (Metro) dan 8088 (backend). Contoh untuk firewalld, berlaku
+sampai restart:
+
+```bash
+sudo firewall-cmd --zone=public --add-port=8081/tcp --add-port=8088/tcp
+```
+
+Jika loading di Expo Go tidak selesai, buka `http://<IP-laptop>:8081/status` dari browser HP.
+Halaman itu harus menampilkan `packager-status:running`.
+
+Backend lokal (dari root repositori):
+
+```bash
+cp .env.example .env
+docker compose up -d --build db core-service gateway
+curl http://localhost:8088/api/health
+```
+
+Tanpa `.env.development.local`, aplikasi memakai API produksi.
+
+### Akun demo
+
+| Email | Password |
+| --- | --- |
+| `demo@stepsafe.test` | `demo123` |
+| `evan@stepsafe.test` | `evan123` |
+| `satria@stepsafe.test` | `satria123` |
+
+Untuk mendemokan verifikasi: buat laporan dengan satu akun, lalu konfirmasi dengan dua akun lain.
+Laporan berlaku 7 hari sejak dibuat.
+
+## Testing
+
+```bash
+npm test             # unit dan komponen (Jest + React Native Testing Library)
+npm run typecheck    # TypeScript strict
+EXPO_PUBLIC_API_URL=http://localhost:8088/api npm run test:live   # uji integrasi ke backend sungguhan
+```
+
+`test:live` memakai `jest.live.config.js` (Node murni, fetch asli) dan menulis data uji memakai
+akun demo. Terhadap server produksi, penulisan data hanya berjalan jika
+`STEPSAFE_LIVE_ALLOW_PROD_WRITE=1`.
+
+Cakupan test:
+
+- Validasi form dan payload yang sesuai kontrak.
+- Aturan domain: tombol validasi, "Data belum cukup", dan format data.
+- `ApiService`: header JWT, pemetaan error, 401, 429, 530, jaringan putus, dan timeout.
+- `PartnerService`: cache fallback, timeout, satu mitra mati, dan mode uji.
+- Komponen layar Login dan kartu skor.
+- Uji live alur laporan, validasi silang, dan agregasi skor.
+
+## Build APK (EAS)
+
+```bash
+npx eas-cli@latest login
+npx eas-cli@latest build -p android --profile production
+```
+
+Profil `production` dan `preview` menghasilkan `.apk` dengan `EXPO_PUBLIC_API_URL=https://stepsafe.stei.fun/api`.
+Ganti nama hasil unduhan menjadi `Aplikasi_Release.apk`.
+
+Peta Google di APK membutuhkan API key "Maps SDK for Android" yang dibatasi ke package
+`com.stepsafe.k01` dan SHA-1 keystore EAS. Simpan sebagai environment variable EAS bernama
+`GOOGLE_MAPS_ANDROID_API_KEY`. `app.config.js` menyuntikkannya saat build. Jangan menulis key di
+repositori. Expo Go tidak memerlukan key ini.
+
+## Integrasi kelompok mitra
+
+Status: kontrak API dua kelompok mitra (faskes dan wisata) belum disepakati. Tab Tujuan masih
+memakai data contoh yang diberi label jelas.
+
+Setelah kontrak tersedia, ganti entri `PARTNER_SOURCES` di `src/services/PartnerService.ts`
+dengan `createHttpSource({...})`. Fungsi `mapItem` menerjemahkan format mitra ke model StepSafe.
+Layar tidak perlu diubah.
+
+API key mitra tidak boleh disimpan di aplikasi. Panggilan yang membutuhkan key sebaiknya
+melalui layanan integrasi milik tim (Tugas 3).
+
+## Struktur folder
+
+```text
+src/
+  config/       URL API dan konstanta domain
+  context/      AuthContext (sesi JWT), AreaContext (titik dan radius bersama)
+  components/   Komponen UI bersama
+  hooks/        useForm, useCurrentLocation, useRemoteData
+  navigation/   Stack + tab (React Navigation)
+  screens/      Layar aplikasi
+  services/     ApiService, PartnerService, cache, draf laporan
+  types/        Tipe data sesuai openapi.yaml
+  utils/        Validasi, label, aturan validasi, format, geo
+__tests__/      Test Jest (live/ untuk uji integrasi)
+```
