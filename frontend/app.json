@@ -39,6 +39,12 @@
           "locationWhenInUsePermission": "StepSafe memakai lokasimu untuk menampilkan kondisi trotoar di sekitar dan mengisi titik laporan."
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "c7159cc8-ee86-429b-8e03-7570f5b89bdf"
+      }
+    },
+    "owner": "astebern"
   }
 }
