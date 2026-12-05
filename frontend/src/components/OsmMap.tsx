@@ -25,6 +25,11 @@ interface OsmMapProps {
   onPress?: (coords: Coordinates) => void;
   onLongPress?: (coords: Coordinates) => void;
   onMarkerPress?: (id: string) => void;
+  /**
+   * Dipanggil true saat jari menyentuh peta dan false saat dilepas. Dipakai layar yang
+   * menaruh peta di dalam ScrollView agar scroll halaman berhenti selama peta digeser.
+   */
+  onTouchActiveChange?: (active: boolean) => void;
   style?: StyleProp<ViewStyle>;
   accessibilityLabel: string;
   testID?: string;
@@ -44,6 +49,7 @@ export default function OsmMap({
   onPress,
   onLongPress,
   onMarkerPress,
+  onTouchActiveChange,
   style,
   accessibilityLabel,
   testID,
@@ -100,7 +106,14 @@ export default function OsmMap({
   };
 
   return (
-    <View style={[styles.container, style]} accessibilityLabel={accessibilityLabel} testID={testID}>
+    <View
+      style={[styles.container, style]}
+      accessibilityLabel={accessibilityLabel}
+      testID={testID}
+      onTouchStart={() => onTouchActiveChange?.(true)}
+      onTouchEnd={() => onTouchActiveChange?.(false)}
+      onTouchCancel={() => onTouchActiveChange?.(false)}
+    >
       <WebView<object>
         ref={webRef}
         style={styles.web}

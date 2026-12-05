@@ -42,6 +42,7 @@ import {
   type ReportFormValues,
 } from '../utils/validators';
 import { FONT } from '../theme/typography';
+import type { MapViewSpec } from '../components/osm/mapHtml';
 
 const EMPTY_FORM: ReportFormValues = {
   latitude: '',
@@ -83,6 +84,11 @@ export default function ReportFormScreen() {
   const [locationNote, setLocationNote] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitMessage, setSubmitMessage] = useState<SubmitMessage | null>(null);
+  // Scroll halaman berhenti selama jari ada di peta, agar peta bisa digeser dan di-zoom.
+  const [mapTouched, setMapTouched] = useState(false);
+  // Saat titik dipindah dengan mengetuk peta, tampilan peta dibiarkan (tidak ditarik ke
+  // titik baru dan zoom tidak direset). Diisi ulang null saat titik datang dari GPS atau kolom.
+  const [frozenView, setFrozenView] = useState<MapViewSpec | null>(null);
 
   const applyCoords = useCallback(
     (coords: Coordinates) => {
@@ -210,6 +216,8 @@ export default function ReportFormScreen() {
   });
 
   const point = toPoint(values);
+  const liveView: MapViewSpec = point ? { ...point, zoom: 17 } : { ...center, radius: 300 };
+  const mapView = frozenView ?? liveView;
   const isGoodCondition = values.category === 'good_condition';
 
   return (
@@ -221,6 +229,7 @@ export default function ReportFormScreen() {
         style={styles.flex}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
+        scrollEnabled={!mapTouched}
       >
         {restoredDraft ? (
           <Banner
@@ -235,18 +244,19 @@ export default function ReportFormScreen() {
           <Banner tone="error" message="Periksa isian yang ditandai merah sebelum mengirim." />
         ) : null}
 
-        <Card title="1. Lokasi kondisi" subtitle="Ketuk peta kecil untuk memindahkan titik.">
+        <Card title="1. Lokasi kondisi" subtitle="Geser dan zoom peta untuk mencari lokasi, lalu ketuk untuk memindahkan titik.">
           <View style={styles.mapWrapper}>
             <OsmMap
               style={styles.miniMap}
-              interaction="tap"
-              view={point ? { ...point, zoom: 17 } : { ...center, radius: 300 }}
+              view={mapView}
+              onTouchActiveChange={setMapTouched}
               markers={
                 point
                   ? [{ id: 'report-point', ...point, color: PIN_STYLES.pending.color, title: 'Titik laporan' }]
                   : []
               }
               onPress={(coords) => {
+                setFrozenView(mapView);
                 applyCoords(coords);
                 setLocationNote('Titik dipindahkan lewat peta.');
               }}
@@ -262,16 +272,31 @@ export default function ReportFormScreen() {
               variant="outline"
               compact
               loading={locationStatus === 'locating'}
-              onPress={() => void fillFromGps()}
+              onPress={() => {
+                setFrozenView(null);
+                void fillFromGps();
+              }}
             />
-            <AppButton title="Titik area Peta" icon="map-outline" variant="ghost" compact onPress={fillFromArea} />
+            <AppButton
+              title="Titik area Peta"
+              icon="map-outline"
+              variant="ghost"
+              compact
+              onPress={() => {
+                setFrozenView(null);
+                fillFromArea();
+              }}
+            />
           </View>
           <View style={styles.coordRow}>
             <View style={styles.coordField}>
               <TextField
                 label="Lintang"
                 value={values.latitude}
-                onChangeText={(text) => setField('latitude', text)}
+                onChangeText={(text) => {
+                  setFrozenView(null);
+                  setField('latitude', text);
+                }}
                 error={errors.latitude}
                 keyboardType="numbers-and-punctuation"
                 placeholder="-6.89150"
@@ -282,7 +307,10 @@ export default function ReportFormScreen() {
               <TextField
                 label="Bujur"
                 value={values.longitude}
-                onChangeText={(text) => setField('longitude', text)}
+                onChangeText={(text) => {
+                  setFrozenView(null);
+                  setField('longitude', text);
+                }}
                 error={errors.longitude}
                 keyboardType="numbers-and-punctuation"
                 placeholder="107.61070"

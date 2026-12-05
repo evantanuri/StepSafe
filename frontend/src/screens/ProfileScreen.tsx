@@ -5,12 +5,13 @@ import AppButton from '../components/AppButton';
 import Banner from '../components/Banner';
 import Card from '../components/Card';
 import InfoRow from '../components/InfoRow';
+import ProfileAccountCard from '../components/ProfileAccountCard';
 import { API_BASE_URL } from '../config/env';
 import { useAuth } from '../context/AuthContext';
 import { ApiService, toApiError } from '../services/ApiService';
 import { isSimulatedPartnerOutage, setSimulatedPartnerOutage } from '../services/PartnerService';
-import { BORDER, COLORS, SPACING, hardShadow } from '../theme/colors';
-import { formatDate, formatDateTime } from '../utils/format';
+import { COLORS, SPACING } from '../theme/colors';
+import { formatDateTime } from '../utils/format';
 import { FONT } from '../theme/typography';
 
 type HealthState = { tone: 'success' | 'error'; message: string } | null;
@@ -70,22 +71,7 @@ export default function ProfileScreen() {
         />
       ) : null}
 
-      {user ? (
-        <Card>
-          <View style={styles.profileRow}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{user.name.trim().charAt(0).toUpperCase()}</Text>
-            </View>
-            <View style={styles.profileText}>
-              <Text style={styles.name} accessibilityRole="header">
-                {user.name}
-              </Text>
-              <Text style={styles.email}>{user.email}</Text>
-              <Text style={styles.email}>Bergabung {formatDate(user.created_at)}</Text>
-            </View>
-          </View>
-        </Card>
-      ) : null}
+      {user ? <ProfileAccountCard user={user} /> : null}
 
       {user ? (
         <Card title="Skor reputasi" subtitle="Menunjukkan kredibilitas kontribusimu.">
@@ -146,22 +132,6 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   content: { padding: SPACING.lg, paddingBottom: SPACING.xl * 2 },
-  profileRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
-  avatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: COLORS.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: BORDER,
-    borderColor: COLORS.ink,
-    ...hardShadow(2),
-  },
-  avatarText: { fontSize: 24, fontFamily: FONT.extrabold, color: COLORS.onPrimary },
-  profileText: { flex: 1 },
-  name: { fontSize: 18, fontFamily: FONT.extrabold, color: COLORS.text },
-  email: { fontSize: 14, fontFamily: FONT.regular, color: COLORS.muted },
   reputation: { fontSize: 40, fontFamily: FONT.extrabold, color: COLORS.ink, marginBottom: SPACING.sm },
   rule: { fontSize: 13, fontFamily: FONT.regular, color: COLORS.muted, lineHeight: 19 },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, minHeight: 56 },
