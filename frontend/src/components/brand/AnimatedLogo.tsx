@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native';
-import Svg, { Ellipse, Polygon } from 'react-native-svg';
+import Svg, { Ellipse, G, Polygon } from 'react-native-svg';
 import {
   HOP_TIMING,
   LOGO_CELLS,
@@ -28,6 +28,9 @@ export default function AnimatedLogo({ width = 220, animated = true, testID }: A
   const scale = width / LOGO_SIZE.width;
   const height = LOGO_SIZE.height * scale;
   const lift = width * HOP_TIMING.liftRatio;
+  // Garis sambungan tipis seperti logo asli; balok tetap menyatu karena semua lapisan
+  // berbagi grid piksel yang sama (lihat komentar di bawah).
+  const seamWidth = 0.008 * scale;
   const [offsets] = useState(() => LOGO_CELLS.map(() => new Animated.Value(0)));
   const [reduceMotion, setReduceMotion] = useState(false);
 
@@ -84,44 +87,40 @@ export default function AnimatedLogo({ width = 220, animated = true, testID }: A
       testID={testID}
     >
       {blocks.map(({ index, shape }) => (
+        // Setiap lapisan seukuran logo penuh dan digeser hanya lewat transform, sehingga
+        // semua balok berbagi grid piksel yang sama dan sambungannya rapat di ukuran kecil.
         <Animated.View
           key={index}
           testID={`logo-block-${index + 1}`}
-          style={[
-            styles.block,
-            {
-              left: shape.x * scale,
-              top: shape.y * scale,
-              width: shape.width * scale,
-              height: shape.height * scale,
-              transform: [{ translateY: offsets[index] }],
-            },
-          ]}
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, { transform: [{ translateY: offsets[index] }] }]}
         >
-          <Svg width={shape.width * scale} height={shape.height * scale}>
-            <Polygon points={toPoints(shape.left, scale)} fill={LOGO_COLORS.left} stroke={LOGO_COLORS.seamLight} strokeWidth={0.008 * scale} />
-            <Polygon points={toPoints(shape.right, scale)} fill={LOGO_COLORS.right} stroke={LOGO_COLORS.seamDark} strokeWidth={0.008 * scale} />
-            <Polygon points={toPoints(shape.top, scale)} fill={LOGO_COLORS.top} stroke={LOGO_COLORS.seamLight} strokeWidth={0.008 * scale} />
-            {shape.studs.map(([cx, cy], k) => (
-              <Ellipse
-                key={`s${k}`}
-                cx={cx * scale}
-                cy={(cy + shape.studDrop) * scale}
-                rx={shape.studRx * scale}
-                ry={shape.studRy * scale}
-                fill={LOGO_COLORS.studSide}
-              />
-            ))}
-            {shape.studs.map(([cx, cy], k) => (
-              <Ellipse
-                key={`t${k}`}
-                cx={cx * scale}
-                cy={cy * scale}
-                rx={shape.studRx * scale}
-                ry={shape.studRy * scale}
-                fill={LOGO_COLORS.studTop}
-              />
-            ))}
+          <Svg width={width} height={height}>
+            <G transform={`translate(${shape.x * scale} ${shape.y * scale})`}>
+              <Polygon points={toPoints(shape.left, scale)} fill={LOGO_COLORS.left} stroke={LOGO_COLORS.seamLight} strokeWidth={seamWidth} strokeLinejoin="round" />
+              <Polygon points={toPoints(shape.right, scale)} fill={LOGO_COLORS.right} stroke={LOGO_COLORS.seamDark} strokeWidth={seamWidth} strokeLinejoin="round" />
+              <Polygon points={toPoints(shape.top, scale)} fill={LOGO_COLORS.top} stroke={LOGO_COLORS.seamLight} strokeWidth={seamWidth} strokeLinejoin="round" />
+              {shape.studs.map(([cx, cy], k) => (
+                <Ellipse
+                  key={`s${k}`}
+                  cx={cx * scale}
+                  cy={(cy + shape.studDrop) * scale}
+                  rx={shape.studRx * scale}
+                  ry={shape.studRy * scale}
+                  fill={LOGO_COLORS.studSide}
+                />
+              ))}
+              {shape.studs.map(([cx, cy], k) => (
+                <Ellipse
+                  key={`t${k}`}
+                  cx={cx * scale}
+                  cy={cy * scale}
+                  rx={shape.studRx * scale}
+                  ry={shape.studRy * scale}
+                  fill={LOGO_COLORS.studTop}
+                />
+              ))}
+            </G>
           </Svg>
         </Animated.View>
       ))}
@@ -129,6 +128,3 @@ export default function AnimatedLogo({ width = 220, animated = true, testID }: A
   );
 }
 
-const styles = StyleSheet.create({
-  block: { position: 'absolute' },
-});
