@@ -11,6 +11,7 @@
 // Paksa IP tertentu: STEPSAFE_LAN_IP=192.168.1.10 npm run dev
 const { spawn } = require('child_process');
 const fs = require('fs');
+const net = require('net');
 const os = require('os');
 const path = require('path');
 
@@ -66,8 +67,27 @@ console.log('Pastikan firewall laptop membuka port 8081 dan 8088 untuk jaringan 
 const args = process.argv.slice(2);
 if (args.includes('--dry-run')) process.exit(0);
 
-const child = spawn(process.platform === 'win32' ? 'npx.cmd' : 'npx', ['expo', 'start', ...args], {
-  stdio: 'inherit',
-  env: { ...process.env, REACT_NATIVE_PACKAGER_HOSTNAME: lan.address },
+const METRO_PORT = 8081;
+
+// Expo pindah ke port lain jika 8081 terpakai, padahal firewall hanya membuka 8081.
+// Lebih baik berhenti dengan pesan jelas daripada HP memuat tanpa akhir.
+const probe = net.createServer();
+probe.once('error', () => {
+  console.error(`Port ${METRO_PORT} masih dipakai, kemungkinan oleh Metro lama yang masih berjalan.`);
+  console.error(`Hentikan dulu: pkill -f "expo start"   lalu jalankan lagi: npm run dev`);
+  process.exit(1);
 });
-child.on('exit', (code) => process.exit(code ?? 0));
+probe.once('listening', () => {
+  probe.close(() => {
+    const child = spawn(
+      process.platform === 'win32' ? 'npx.cmd' : 'npx',
+      ['expo', 'start', '--port', String(METRO_PORT), ...args],
+      {
+        stdio: 'inherit',
+        env: { ...process.env, REACT_NATIVE_PACKAGER_HOSTNAME: lan.address },
+      },
+    );
+    child.on('exit', (code) => process.exit(code ?? 0));
+  });
+});
+probe.listen(METRO_PORT);
