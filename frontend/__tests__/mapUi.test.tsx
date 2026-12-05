@@ -17,7 +17,7 @@ function hueOf(hex: string): number {
 }
 
 describe('warna pin peta', () => {
-  it('setiap jenis pin punya hue berjarak minimal 25 derajat (Android hanya memakai hue)', () => {
+  it('setiap jenis pin punya hue berjarak minimal 25 derajat agar mudah dibedakan', () => {
     const kinds = Object.keys(PIN_STYLES) as PinKind[];
     for (let i = 0; i < kinds.length; i += 1) {
       for (let j = i + 1; j < kinds.length; j += 1) {
