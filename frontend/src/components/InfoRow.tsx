@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { COLORS } from '../theme/colors';
+import { FONT } from '../theme/typography';
 
 export default function InfoRow({ label, value }: { label: string; value: string }) {
   return (
@@ -17,8 +18,8 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 6,
     borderBottomWidth: 1,
-    borderBottomColor: '#F0F1F3',
+    borderBottomColor: COLORS.divider,
   },
-  label: { fontSize: 14, color: COLORS.muted, flexShrink: 0 },
-  value: { fontSize: 14, color: COLORS.text, fontWeight: '600', flex: 1, textAlign: 'right' },
+  label: { fontSize: 14, fontFamily: FONT.regular, color: COLORS.muted, flexShrink: 0 },
+  value: { fontSize: 14, color: COLORS.text, fontFamily: FONT.semibold, flex: 1, textAlign: 'right' },
 });

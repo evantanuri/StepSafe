@@ -14,6 +14,7 @@ import {
   type MapMarkerSpec,
   type MapViewSpec,
 } from './osm/mapHtml';
+import { FONT } from '../theme/typography';
 
 interface OsmMapProps {
   view: MapViewSpec;
@@ -148,5 +149,5 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.sm,
     padding: 6,
   },
-  tileErrorText: { fontSize: 12, color: COLORS.warning, fontWeight: '600' },
+  tileErrorText: { fontSize: 12, color: COLORS.warning, fontFamily: FONT.semibold },
 });

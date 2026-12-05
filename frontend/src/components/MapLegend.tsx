@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
-import { COLORS, RADIUS } from '../theme/colors';
+import { BORDER, COLORS, RADIUS, hardShadow } from '../theme/colors';
 import { PIN_STYLES, type PinKind } from '../utils/labels';
+import { FONT } from '../theme/typography';
 
 /** Legenda warna pin. Hanya menampilkan jenis pin yang sedang terlihat di peta. */
 export default function MapLegend({ kinds }: { kinds: PinKind[] }) {
@@ -24,14 +25,15 @@ export default function MapLegend({ kinds }: { kinds: PinKind[] }) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    backgroundColor: COLORS.card,
     borderRadius: RADIUS.md,
     paddingVertical: 6,
     paddingHorizontal: 10,
     gap: 2,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    borderWidth: BORDER,
+    borderColor: COLORS.ink,
+    ...hardShadow(2),
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  text: { fontSize: 12, color: COLORS.text, fontWeight: '600' },
+  text: { fontSize: 12, color: COLORS.text, fontFamily: FONT.semibold },
 });

@@ -9,8 +9,9 @@ import { API_BASE_URL } from '../config/env';
 import { useAuth } from '../context/AuthContext';
 import { ApiService, toApiError } from '../services/ApiService';
 import { isSimulatedPartnerOutage, setSimulatedPartnerOutage } from '../services/PartnerService';
-import { COLORS, SPACING } from '../theme/colors';
+import { BORDER, COLORS, SPACING, hardShadow } from '../theme/colors';
 import { formatDate, formatDateTime } from '../utils/format';
+import { FONT } from '../theme/typography';
 
 type HealthState = { tone: 'success' | 'error'; message: string } | null;
 
@@ -125,7 +126,8 @@ export default function ProfileScreen() {
           <Switch
             value={outage}
             onValueChange={toggleOutage}
-            trackColor={{ true: COLORS.primary, false: COLORS.border }}
+            trackColor={{ true: COLORS.primary, false: COLORS.divider }}
+            thumbColor={outage ? COLORS.ink : COLORS.card}
           />
         </Pressable>
       </Card>
@@ -152,14 +154,17 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: BORDER,
+    borderColor: COLORS.ink,
+    ...hardShadow(2),
   },
-  avatarText: { fontSize: 24, fontWeight: '800', color: COLORS.onPrimary },
+  avatarText: { fontSize: 24, fontFamily: FONT.extrabold, color: COLORS.onPrimary },
   profileText: { flex: 1 },
-  name: { fontSize: 18, fontWeight: '800', color: COLORS.text },
-  email: { fontSize: 14, color: COLORS.muted },
-  reputation: { fontSize: 40, fontWeight: '800', color: COLORS.primary, marginBottom: SPACING.sm },
-  rule: { fontSize: 13, color: COLORS.muted, lineHeight: 19 },
+  name: { fontSize: 18, fontFamily: FONT.extrabold, color: COLORS.text },
+  email: { fontSize: 14, fontFamily: FONT.regular, color: COLORS.muted },
+  reputation: { fontSize: 40, fontFamily: FONT.extrabold, color: COLORS.ink, marginBottom: SPACING.sm },
+  rule: { fontSize: 13, fontFamily: FONT.regular, color: COLORS.muted, lineHeight: 19 },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, minHeight: 56 },
   switchText: { flex: 1 },
-  switchLabel: { fontSize: 15, fontWeight: '600', color: COLORS.text },
+  switchLabel: { fontSize: 15, fontFamily: FONT.semibold, color: COLORS.text },
 });

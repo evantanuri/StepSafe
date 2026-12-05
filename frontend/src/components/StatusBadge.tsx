@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
-import { RADIUS } from '../theme/colors';
+import { COLORS, RADIUS } from '../theme/colors';
 import type { ReportStatus } from '../types/api';
 import { STATUS_INFO } from '../utils/labels';
+import { FONT } from '../theme/typography';
 
 export default function StatusBadge({ status }: { status: ReportStatus }) {
   const info = STATUS_INFO[status];
@@ -11,8 +12,8 @@ export default function StatusBadge({ status }: { status: ReportStatus }) {
       style={[styles.badge, { backgroundColor: info.background }]}
       accessibilityLabel={`Status: ${info.label}`}
     >
-      <Ionicons name={info.icon} size={14} color={info.color} />
-      <Text style={[styles.text, { color: info.color }]}>{info.label}</Text>
+      <Ionicons name={info.icon} size={14} color={COLORS.ink} />
+      <Text style={styles.text}>{info.label}</Text>
     </View>
   );
 }
@@ -26,6 +27,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: RADIUS.pill,
+    borderWidth: 1.5,
+    borderColor: COLORS.ink,
   },
-  text: { fontSize: 12, fontWeight: '700' },
+  text: { color: COLORS.ink, fontSize: 12, fontFamily: FONT.bold },
 });

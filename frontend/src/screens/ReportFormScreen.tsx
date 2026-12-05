@@ -41,6 +41,7 @@ import {
   validateReport,
   type ReportFormValues,
 } from '../utils/validators';
+import { FONT } from '../theme/typography';
 
 const EMPTY_FORM: ReportFormValues = {
   latitude: '',
@@ -335,7 +336,7 @@ export default function ReportFormScreen() {
               value={values.isDisabilityBarrier}
               onValueChange={(next) => setField('isDisabilityBarrier', next)}
               disabled={isGoodCondition}
-              trackColor={{ true: COLORS.primary, false: COLORS.border }}
+              trackColor={{ true: COLORS.primary, false: COLORS.divider }}
               testID="report-disability"
             />
           </Pressable>
@@ -372,15 +373,15 @@ export default function ReportFormScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: COLORS.background },
   content: { padding: SPACING.lg, paddingBottom: SPACING.xl * 2 },
-  mapWrapper: { borderRadius: 12, overflow: 'hidden', marginBottom: SPACING.sm },
+  mapWrapper: { borderRadius: 12, overflow: 'hidden', marginBottom: SPACING.sm, borderWidth: 2, borderColor: COLORS.ink },
   miniMap: { height: 190, width: '100%' },
   row: { flexDirection: 'row', gap: SPACING.sm, marginVertical: SPACING.sm },
   coordRow: { flexDirection: 'row', gap: SPACING.sm },
   coordField: { flex: 1 },
-  label: { fontSize: 14, fontWeight: '600', color: COLORS.text, marginBottom: 6 },
+  label: { fontSize: 14, fontFamily: FONT.semibold, color: COLORS.text, marginBottom: 6 },
   spaced: { marginTop: SPACING.md },
-  note: { fontSize: 13, color: COLORS.muted, lineHeight: 18, marginBottom: 4 },
-  error: { fontSize: 13, color: COLORS.danger, marginTop: 4 },
+  note: { fontSize: 13, fontFamily: FONT.regular, color: COLORS.muted, lineHeight: 18, marginBottom: 4 },
+  error: { fontSize: 13, fontFamily: FONT.regular, color: COLORS.danger, marginTop: 4 },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -389,5 +390,5 @@ const styles = StyleSheet.create({
     minHeight: 56,
   },
   switchText: { flex: 1 },
-  footnote: { marginTop: SPACING.sm, fontSize: 13, color: COLORS.muted, textAlign: 'center' },
+  footnote: { marginTop: SPACING.sm, fontSize: 13, fontFamily: FONT.regular, color: COLORS.muted, textAlign: 'center' },
 });

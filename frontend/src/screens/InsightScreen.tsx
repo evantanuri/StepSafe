@@ -10,9 +10,10 @@ import { useCurrentLocation } from '../hooks/useCurrentLocation';
 import { useRemoteData } from '../hooks/useRemoteData';
 import { ApiService, toApiError } from '../services/ApiService';
 import { areaCacheKey, fetchWithCache } from '../services/cache';
-import { COLORS, SPACING } from '../theme/colors';
+import { BORDER, COLORS, SPACING, hardShadow } from '../theme/colors';
 import { formatDateTime, formatPercent } from '../utils/format';
 import { CATEGORY_INFO } from '../utils/labels';
+import { FONT } from '../theme/typography';
 
 export default function InsightScreen() {
   const { center, radius, setCenter, setRadius, sourceLabel, resetToDefault } = useArea();
@@ -138,18 +139,34 @@ export default function InsightScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   content: { padding: SPACING.lg, paddingBottom: SPACING.xl * 2 },
-  intro: { fontSize: 14, color: COLORS.text, lineHeight: 20, marginBottom: SPACING.md },
+  intro: { fontSize: 14, fontFamily: FONT.regular, color: COLORS.text, lineHeight: 20, marginBottom: SPACING.md },
   controls: { flexDirection: 'row', gap: SPACING.sm, marginBottom: SPACING.sm },
-  hint: { fontSize: 13, color: COLORS.muted, marginBottom: SPACING.md },
+  hint: { fontSize: 13, fontFamily: FONT.regular, color: COLORS.muted, marginBottom: SPACING.md },
   statsRow: { flexDirection: 'row', gap: SPACING.md },
-  stat: { flex: 1, backgroundColor: COLORS.primarySoft, borderRadius: 12, padding: SPACING.md },
-  statValue: { fontSize: 24, fontWeight: '800', color: COLORS.primary },
-  statLabel: { fontSize: 13, color: COLORS.text, marginTop: 2 },
-  empty: { fontSize: 14, color: COLORS.muted, lineHeight: 20 },
+  stat: {
+    flex: 1,
+    backgroundColor: COLORS.primarySoft,
+    borderRadius: 12,
+    padding: SPACING.md,
+    borderWidth: BORDER,
+    borderColor: COLORS.ink,
+    ...hardShadow(2),
+  },
+  statValue: { fontSize: 26, fontFamily: FONT.extrabold, color: COLORS.ink },
+  statLabel: { fontSize: 13, fontFamily: FONT.regular, color: COLORS.text, marginTop: 2 },
+  empty: { fontSize: 14, fontFamily: FONT.regular, color: COLORS.muted, lineHeight: 20 },
   issueRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, marginVertical: 5 },
-  issueLabel: { width: 130, fontSize: 14, color: COLORS.text },
-  issueTrack: { flex: 1, height: 10, borderRadius: 5, backgroundColor: COLORS.mutedSoft, overflow: 'hidden' },
-  issueFill: { height: 10, backgroundColor: COLORS.accent },
+  issueLabel: { width: 130, fontSize: 14, fontFamily: FONT.regular, color: COLORS.text },
+  issueTrack: {
+    flex: 1,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: COLORS.mutedSoft,
+    borderWidth: 1.5,
+    borderColor: COLORS.ink,
+    overflow: 'hidden',
+  },
+  issueFill: { height: '100%', backgroundColor: COLORS.accent },
   issueFillGood: { backgroundColor: COLORS.success },
-  issueCount: { width: 28, textAlign: 'right', fontWeight: '700', color: COLORS.text },
+  issueCount: { width: 28, textAlign: 'right', fontFamily: FONT.bold, color: COLORS.text },
 });

@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
-import { COLORS, RADIUS } from '../theme/colors';
+import { BORDER, COLORS, RADIUS, hardShadow } from '../theme/colors';
 import type { IconName } from '../utils/labels';
+import { FONT } from '../theme/typography';
 
 interface TextFieldProps extends TextInputProps {
   label: string;
@@ -28,14 +29,14 @@ export default function TextField({
     <View style={styles.wrapper}>
       <Text style={styles.label}>{label}</Text>
       <View style={[styles.field, multiline && styles.fieldMultiline, error ? styles.fieldError : null]}>
-        {icon ? <Ionicons name={icon} size={20} color={COLORS.muted} /> : null}
+        {icon ? <Ionicons name={icon} size={20} color={COLORS.ink} /> : null}
         <TextInput
           {...rest}
           value={value}
           multiline={multiline}
           accessibilityLabel={label}
           accessibilityHint={error ?? helper}
-          placeholderTextColor={COLORS.muted}
+          placeholderTextColor={COLORS.placeholder}
           style={[styles.input, multiline && styles.inputMultiline, style]}
         />
       </View>
@@ -53,23 +54,24 @@ export default function TextField({
 
 const styles = StyleSheet.create({
   wrapper: { marginBottom: 10 },
-  label: { marginBottom: 6, color: COLORS.text, fontSize: 14, fontWeight: '600' },
+  label: { marginBottom: 6, color: COLORS.text, fontSize: 14, fontFamily: FONT.bold },
   field: {
     minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     paddingHorizontal: 12,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    borderWidth: BORDER,
+    borderColor: COLORS.ink,
     borderRadius: RADIUS.md,
     backgroundColor: COLORS.card,
+    ...hardShadow(2),
   },
   fieldMultiline: { alignItems: 'flex-start', paddingTop: 4 },
-  fieldError: { borderColor: COLORS.danger, borderWidth: 1.5 },
-  input: { flex: 1, minWidth: 0, paddingVertical: 10, color: COLORS.text, fontSize: 15 },
+  fieldError: { borderColor: COLORS.danger, borderWidth: 2.5, ...hardShadow(2, COLORS.danger) },
+  input: { flex: 1, minWidth: 0, paddingVertical: 10, color: COLORS.text, fontSize: 15 , fontFamily: FONT.regular},
   inputMultiline: { minHeight: 96, textAlignVertical: 'top' },
   footer: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginTop: 4 },
-  helper: { color: COLORS.muted, fontSize: 13, flexShrink: 1 },
-  error: { color: COLORS.danger, fontSize: 13, flexShrink: 1 },
+  helper: { color: COLORS.muted, fontSize: 13, fontFamily: FONT.regular, flexShrink: 1 },
+  error: { color: COLORS.danger, fontSize: 13, fontFamily: FONT.regular, flexShrink: 1 },
 });

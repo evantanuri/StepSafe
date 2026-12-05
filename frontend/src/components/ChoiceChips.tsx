@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { COLORS, RADIUS } from '../theme/colors';
+import { BORDER, COLORS, RADIUS, hardShadow } from '../theme/colors';
 import type { IconName } from '../utils/labels';
+import { FONT } from '../theme/typography';
 
 export interface ChipOption<T extends string | number> {
   value: T;
@@ -47,7 +48,7 @@ export default function ChoiceChips<T extends string | number>({
             ]}
           >
             {option.icon ? (
-              <Ionicons name={option.icon} size={16} color={active ? COLORS.onPrimary : COLORS.primary} />
+              <Ionicons name={option.icon} size={16} color={COLORS.ink} />
             ) : null}
             <Text style={[styles.text, active && styles.textActive]}>{option.label}</Text>
           </Pressable>
@@ -67,12 +68,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: RADIUS.pill,
-    borderWidth: 1,
-    borderColor: COLORS.primary,
+    borderWidth: BORDER,
+    borderColor: COLORS.ink,
     backgroundColor: COLORS.card,
   },
-  chipActive: { backgroundColor: COLORS.primary },
+  chipActive: { backgroundColor: COLORS.primary, ...hardShadow(2) },
   dim: { opacity: 0.6 },
-  text: { fontSize: 14, color: COLORS.primary, fontWeight: '600' },
-  textActive: { color: COLORS.onPrimary },
+  text: { fontSize: 14, color: COLORS.ink, fontFamily: FONT.semibold },
+  textActive: { color: COLORS.onPrimary, fontFamily: FONT.extrabold },
 });

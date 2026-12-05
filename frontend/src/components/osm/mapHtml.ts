@@ -97,7 +97,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webki
 .ss-pin{background:none;border:none;}
 .ss-popup{font:14px/1.35 sans-serif;color:${COLORS.text};min-width:150px;}
 .ss-popup strong{display:block;margin-bottom:2px;}
-.ss-link{margin-top:8px;display:block;width:100%;min-height:36px;border:0;border-radius:8px;background:${COLORS.primary};color:#fff;font-weight:700;font-size:14px;}
+.ss-link{margin-top:8px;display:block;width:100%;min-height:36px;border:2px solid ${COLORS.ink};border-radius:8px;background:${COLORS.primary};color:${COLORS.ink};font-weight:700;font-size:14px;box-shadow:2px 2px 0 ${COLORS.ink};}
 .leaflet-control-attribution{font-size:10px;}
 `;
 

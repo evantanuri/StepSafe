@@ -1,27 +1,43 @@
-// Palet StepSafe: hijau teal untuk "aman berjalan", oranye untuk peringatan.
+// Palet neo-brutalist StepSafe, sama dengan variabel "StepSafe" di Figma.
+// Amber dari logo untuk aksi utama, garis tinta tegas, latar krem.
 // Status selalu disertai teks dan ikon, tidak hanya warna.
+import type { ViewStyle } from 'react-native';
 
 export const COLORS = {
-  primary: '#0F5C55',
-  primaryDark: '#0A433E',
-  primarySoft: '#E3F1EF',
+  /** Amber logo. Dipakai sebagai isian (tombol, header, chip aktif), bukan warna teks di latar terang. */
+  primary: '#F5A30F',
+  primaryDark: '#E69500',
+  /** Amber gelap untuk teks dan tautan di latar terang (kontras cukup). */
+  primaryDeep: '#8C5200',
+  primarySoft: '#FFE7B8',
+  /** Teks dan ikon di atas amber. */
+  onPrimary: '#111111',
+  ink: '#111111',
+  navy: '#13233A',
+  navySoft: '#1E3354',
+  onDark: '#FFF6E5',
   accent: '#C2410C',
-  background: '#F4F6F5',
+  accentSoft: '#FFD9C2',
+  background: '#FFF6E5',
   card: '#FFFFFF',
-  text: '#1F2937',
-  muted: '#5B6470',
-  mutedSoft: '#EEF0F2',
-  border: '#D1D5DB',
-  onPrimary: '#FFFFFF',
+  surfaceMuted: '#F3EAD7',
+  text: '#111111',
+  muted: '#4A4A4A',
+  mutedSoft: '#F3EAD7',
+  border: '#111111',
+  placeholder: '#7A7266',
+  /** Garis pemisah tipis di dalam kartu. */
+  divider: '#E6D9BF',
   danger: '#B91C1C',
-  dangerSoft: '#FDECEC',
-  warning: '#9A5B00',
-  warningSoft: '#FFF4DB',
-  success: '#166534',
-  successSoft: '#E8F5EC',
+  dangerSoft: '#FFD0D0',
+  onDanger: '#FFFFFF',
+  warning: '#8C5200',
+  warningSoft: '#FFE7B8',
+  success: '#1E7B3A',
+  successSoft: '#C9F2D3',
   info: '#1D4ED8',
-  infoSoft: '#E8EEFD',
-  shadow: '#000000',
+  infoSoft: '#D6E4FF',
+  shadow: '#111111',
 } as const;
 
 export const SPACING = {
@@ -38,3 +54,20 @@ export const RADIUS = {
   lg: 16,
   pill: 999,
 } as const;
+
+/** Tebal garis tinta standar. */
+export const BORDER = 2;
+
+/** Bayangan tegas tanpa blur (gaya "Brutal/Shadow" di Figma). */
+export function hardShadow(offset: 2 | 4 | 6 = 4, color: string = COLORS.ink): ViewStyle {
+  return { boxShadow: `${offset}px ${offset}px 0px 0px ${color}` };
+}
+
+/** Kartu standar: putih, garis tinta, bayangan 4 px. */
+export const BRUTAL_CARD: ViewStyle = {
+  backgroundColor: COLORS.card,
+  borderWidth: BORDER,
+  borderColor: COLORS.ink,
+  borderRadius: RADIUS.lg,
+  ...hardShadow(4),
+};

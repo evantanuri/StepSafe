@@ -75,9 +75,9 @@ describe('LoginScreen', () => {
     ).toBeOnTheScreen();
   });
 
-  it('tombol daftar membuka layar Register', async () => {
+  it('tab Daftar membuka layar Register', async () => {
     const navigation = await renderLogin();
-    await fireEvent.press(screen.getByRole('button', { name: 'Daftar akun baru' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Daftar' }));
     expect(navigation.navigate).toHaveBeenCalledWith('Register');
   });
 });

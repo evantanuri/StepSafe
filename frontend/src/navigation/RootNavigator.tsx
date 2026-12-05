@@ -1,8 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAuth } from '../context/AuthContext';
-import { LoadingView } from '../components/StateViews';
+import BrandSplash from '../components/brand/BrandSplash';
 import DestinationDetailScreen from '../screens/DestinationDetailScreen';
 import DestinationsScreen from '../screens/DestinationsScreen';
 import InsightScreen from '../screens/InsightScreen';
@@ -12,9 +11,10 @@ import ProfileScreen from '../screens/ProfileScreen';
 import RegisterScreen from '../screens/RegisterScreen';
 import ReportDetailScreen from '../screens/ReportDetailScreen';
 import ReportFormScreen from '../screens/ReportFormScreen';
-import { COLORS } from '../theme/colors';
-import type { IconName } from '../utils/labels';
+import { BORDER, COLORS } from '../theme/colors';
+import BrandTabBar from './BrandTabBar';
 import type { AppStackParamList, AuthStackParamList, MainTabParamList } from './types';
+import { FONT } from '../theme/typography';
 
 // Struktur mengikuti pola AppNavigator KatalogKu: stack di luar, tab di dalam.
 // Stack Auth tampil sebelum login; stack App setelah login.
@@ -23,38 +23,27 @@ const AuthStack = createNativeStackNavigator<AuthStackParamList>();
 const AppStack = createNativeStackNavigator<AppStackParamList>();
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
-const TAB_ICONS: Record<keyof MainTabParamList, IconName> = {
-  Peta: 'map',
-  Lapor: 'add-circle',
-  Ringkasan: 'stats-chart',
-  Tujuan: 'navigate',
-  Profil: 'person',
-};
-
+// Header amber dengan judul tinta, sesuai komponen "AppHeader" di Figma.
 const headerStyle = {
   headerStyle: { backgroundColor: COLORS.primary },
-  headerTintColor: COLORS.onPrimary,
-  headerTitleStyle: { fontWeight: '700' as const },
+  headerTintColor: COLORS.ink,
+  headerTitleStyle: { fontFamily: FONT.extrabold, color: COLORS.ink },
+  headerShadowVisible: false,
 };
 
 function MainTabs() {
   return (
     <Tab.Navigator
-      screenOptions={({ route }) => ({
+      tabBar={(props) => <BrandTabBar {...props} />}
+      screenOptions={{
         ...headerStyle,
-        tabBarActiveTintColor: COLORS.primary,
-        tabBarInactiveTintColor: COLORS.muted,
-        tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
-        tabBarIcon: ({ focused, color, size }) => {
-          const name = TAB_ICONS[route.name];
-          const icon = (focused ? name : `${name}-outline`) as IconName;
-          return <Ionicons name={icon} size={size} color={color} />;
-        },
-      })}
+        // Header tab bisa diberi garis bawah tinta; header native stack tidak mendukungnya.
+        headerStyle: { backgroundColor: COLORS.primary, borderBottomWidth: BORDER, borderBottomColor: COLORS.ink },
+      }}
     >
       <Tab.Screen name="Peta" component={MapScreen} options={{ title: 'Peta Walkability', tabBarLabel: 'Peta' }} />
-      <Tab.Screen name="Lapor" component={ReportFormScreen} options={{ title: 'Laporkan Kondisi', tabBarLabel: 'Lapor' }} />
       <Tab.Screen name="Ringkasan" component={InsightScreen} options={{ title: 'Ringkasan Area', tabBarLabel: 'Ringkasan' }} />
+      <Tab.Screen name="Lapor" component={ReportFormScreen} options={{ title: 'Laporkan Kondisi', tabBarLabel: 'Lapor' }} />
       <Tab.Screen name="Tujuan" component={DestinationsScreen} options={{ title: 'Tujuan Mitra', tabBarLabel: 'Tujuan' }} />
       <Tab.Screen name="Profil" component={ProfileScreen} options={{ title: 'Profil', tabBarLabel: 'Profil' }} />
     </Tab.Navigator>
@@ -64,7 +53,7 @@ function MainTabs() {
 export default function RootNavigator() {
   const { status } = useAuth();
 
-  if (status === 'restoring') return <LoadingView message="Memulihkan sesi..." />;
+  if (status === 'restoring') return <BrandSplash message="Memulihkan sesi..." />;
 
   if (status === 'signedOut') {
     return (
@@ -76,7 +65,7 @@ export default function RootNavigator() {
   }
 
   return (
-    <AppStack.Navigator screenOptions={headerStyle}>
+    <AppStack.Navigator screenOptions={{ ...headerStyle, contentStyle: { backgroundColor: COLORS.background } }}>
       <AppStack.Screen name="Main" component={MainTabs} options={{ headerShown: false }} />
       <AppStack.Screen name="ReportDetail" component={ReportDetailScreen} options={{ title: 'Detail Laporan' }} />
       <AppStack.Screen

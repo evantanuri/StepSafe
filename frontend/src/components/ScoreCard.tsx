@@ -5,6 +5,7 @@ import { formatRadius } from '../utils/format';
 import { summarizeScore } from '../utils/walkability';
 import Card from './Card';
 import EnvironmentInfo from './EnvironmentInfo';
+import { FONT } from '../theme/typography';
 
 interface ScoreCardProps {
   title?: string;
@@ -71,13 +72,14 @@ const styles = StyleSheet.create({
     width: 76,
     height: 76,
     borderRadius: RADIUS.pill,
-    borderWidth: 5,
+    borderWidth: 6,
+    backgroundColor: COLORS.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  score: { fontSize: 26, fontWeight: '800' },
-  scoreMax: { fontSize: 11, color: COLORS.muted, marginTop: -2 },
+  score: { fontSize: 26, fontFamily: FONT.extrabold },
+  scoreMax: { fontSize: 11, fontFamily: FONT.regular, color: COLORS.muted, marginTop: -2 },
   text: { flex: 1, gap: 2 },
-  headline: { fontSize: 18, fontWeight: '800' },
-  detail: { fontSize: 13, color: COLORS.muted, lineHeight: 18 },
+  headline: { fontSize: 18, fontFamily: FONT.extrabold },
+  detail: { fontSize: 13, fontFamily: FONT.regular, color: COLORS.muted, lineHeight: 18 },
 });

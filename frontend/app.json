@@ -13,7 +13,7 @@
     "android": {
       "package": "com.stepsafe.k01",
       "adaptiveIcon": {
-        "backgroundColor": "#0F5C55",
+        "backgroundColor": "#13233A",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -28,7 +28,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0F5C55",
+          "backgroundColor": "#13233A",
           "image": "./assets/splash-icon.png",
           "imageWidth": 180
         }

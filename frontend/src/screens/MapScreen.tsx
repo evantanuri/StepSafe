@@ -24,13 +24,14 @@ import { useRemoteData } from '../hooks/useRemoteData';
 import type { AppNavigation } from '../navigation/types';
 import { ApiService, toApiError } from '../services/ApiService';
 import { areaCacheKey, fetchWithCache } from '../services/cache';
-import { COLORS, SPACING } from '../theme/colors';
+import { BORDER, COLORS, SPACING, hardShadow } from '../theme/colors';
 import type { SidewalkReport, WalkabilityResponse } from '../types/api';
 import { formatDateTime } from '../utils/format';
 import { distanceMeters } from '../utils/geo';
 import { CATEGORY_INFO, PIN_STYLES, STATUS_INFO, legendKindsFor, pinColorFor } from '../utils/labels';
 import { mapHeightFor } from '../utils/layout';
 import { isActiveReport } from '../utils/reportRules';
+import { FONT } from '../theme/typography';
 
 interface AreaData {
   walkability: WalkabilityResponse;
@@ -202,7 +203,7 @@ export default function MapScreen() {
             <Ionicons
               name={legendVisible ? 'information-circle' : 'information-circle-outline'}
               size={22}
-              color={COLORS.primary}
+              color={COLORS.ink}
             />
           </Pressable>
           <Pressable
@@ -215,7 +216,7 @@ export default function MapScreen() {
             <Ionicons
               name={mapExpanded ? 'contract-outline' : 'expand-outline'}
               size={22}
-              color={COLORS.primary}
+              color={COLORS.ink}
             />
           </Pressable>
         </View>
@@ -262,7 +263,7 @@ export default function MapScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
-  mapWrapper: { width: '100%' },
+  mapWrapper: { width: '100%', borderBottomWidth: BORDER, borderBottomColor: COLORS.ink },
   mapActions: { position: 'absolute', top: SPACING.sm, right: SPACING.sm, gap: SPACING.sm },
   mapButton: {
     width: 44,
@@ -271,24 +272,24 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.card,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    elevation: 3,
+    borderWidth: BORDER,
+    borderColor: COLORS.ink,
+    ...hardShadow(2),
   },
-  mapButtonPressed: { opacity: 0.7 },
+  mapButtonPressed: { transform: [{ translateX: 2 }, { translateY: 2 }], boxShadow: 'none' },
   // Legenda tidak menangkap sentuhan agar peta di bawahnya tetap bisa digeser.
   legend: { position: 'absolute', left: SPACING.sm, bottom: SPACING.sm, pointerEvents: 'none' },
   list: { flex: 1 },
   listContent: { padding: SPACING.lg, paddingBottom: SPACING.xl * 2 },
   controls: { flexDirection: 'row', gap: SPACING.sm, marginBottom: SPACING.sm },
-  hint: { fontSize: 13, color: COLORS.muted, marginBottom: SPACING.md },
+  hint: { fontSize: 13, fontFamily: FONT.regular, color: COLORS.muted, marginBottom: SPACING.md },
   listHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: SPACING.sm,
   },
-  listTitle: { fontSize: 16, fontWeight: '700', color: COLORS.text, flex: 1 },
+  listTitle: { fontSize: 16, fontFamily: FONT.bold, color: COLORS.text, flex: 1 },
   toggle: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 8 },
-  toggleText: { color: COLORS.primary, fontWeight: '700', textDecorationLine: 'underline' },
+  toggleText: { color: COLORS.primaryDeep, fontFamily: FONT.bold, textDecorationLine: 'underline' },
 });

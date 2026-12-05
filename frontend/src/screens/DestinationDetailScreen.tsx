@@ -18,6 +18,7 @@ import { COLORS, SPACING } from '../theme/colors';
 import { formatDateTime, formatDistance, formatRadius } from '../utils/format';
 import { distanceMeters, walkingDirectionsUrl } from '../utils/geo';
 import { isActiveReport } from '../utils/reportRules';
+import { FONT } from '../theme/typography';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'DestinationDetail'>;
 
@@ -123,6 +124,6 @@ export default function DestinationDetailScreen({ route }: Props) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   content: { padding: SPACING.lg, paddingBottom: SPACING.xl * 2 },
-  description: { fontSize: 14, color: COLORS.text, lineHeight: 20, marginBottom: SPACING.sm },
-  note: { fontSize: 13, color: COLORS.muted, lineHeight: 18, marginTop: SPACING.sm },
+  description: { fontSize: 14, fontFamily: FONT.regular, color: COLORS.text, lineHeight: 20, marginBottom: SPACING.sm },
+  note: { fontSize: 13, fontFamily: FONT.regular, color: COLORS.muted, lineHeight: 18, marginTop: SPACING.sm },
 });

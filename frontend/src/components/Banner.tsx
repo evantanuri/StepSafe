@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { COLORS, RADIUS, SPACING } from '../theme/colors';
+import { BORDER, COLORS, RADIUS, SPACING, hardShadow } from '../theme/colors';
 import type { IconName } from '../utils/labels';
+import { FONT } from '../theme/typography';
 
 type Tone = 'info' | 'warning' | 'error' | 'success';
 
@@ -25,12 +26,12 @@ export default function Banner({ tone = 'info', message, actionLabel, onAction, 
   return (
     <View
       testID={testID}
-      style={[styles.banner, { backgroundColor: style.background, borderColor: style.color }]}
+      style={[styles.banner, { backgroundColor: style.background }]}
       accessibilityRole={tone === 'error' ? 'alert' : undefined}
       accessibilityLiveRegion="polite"
     >
-      <Ionicons name={style.icon} size={20} color={style.color} />
-      <Text style={[styles.text, { color: style.color }]}>{message}</Text>
+      <Ionicons name={style.icon} size={20} color={tone === 'error' ? COLORS.danger : COLORS.ink} />
+      <Text style={styles.text}>{message}</Text>
       {actionLabel && onAction ? (
         <Pressable
           onPress={onAction}
@@ -38,7 +39,7 @@ export default function Banner({ tone = 'info', message, actionLabel, onAction, 
           hitSlop={12}
           style={styles.action}
         >
-          <Text style={[styles.actionText, { color: style.color }]}>{actionLabel}</Text>
+          <Text style={styles.actionText}>{actionLabel}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -52,10 +53,12 @@ const styles = StyleSheet.create({
     gap: SPACING.sm,
     padding: SPACING.md,
     borderRadius: RADIUS.md,
-    borderWidth: 1,
+    borderWidth: BORDER,
+    borderColor: COLORS.ink,
     marginBottom: SPACING.md,
+    ...hardShadow(2),
   },
-  text: { flex: 1, fontSize: 14, lineHeight: 20 },
+  text: { flex: 1, color: COLORS.ink, fontSize: 14, fontFamily: FONT.regular, lineHeight: 20 },
   action: { minHeight: 32, justifyContent: 'center' },
-  actionText: { fontSize: 14, fontWeight: '700', textDecorationLine: 'underline' },
+  actionText: { color: COLORS.ink, fontSize: 14, fontFamily: FONT.bold, textDecorationLine: 'underline' },
 });

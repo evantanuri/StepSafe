@@ -12,6 +12,7 @@ import { loadAllSources, loadSource, PARTNER_SOURCES, type SourceResult } from '
 import { COLORS, RADIUS, SPACING } from '../theme/colors';
 import { formatDateTime, formatDistance } from '../utils/format';
 import { distanceMeters } from '../utils/geo';
+import { FONT } from '../theme/typography';
 
 function SourceStatus({ result }: { result: SourceResult }) {
   if (result.status === 'live') {
@@ -119,7 +120,7 @@ export default function DestinationsScreen() {
                 <Ionicons
                   name={item.type === 'faskes' ? 'medkit-outline' : 'image-outline'}
                   size={22}
-                  color={COLORS.primary}
+                  color={COLORS.ink}
                 />
                 <View style={styles.itemText}>
                   <Text style={styles.itemName}>{item.name}</Text>
@@ -139,12 +140,12 @@ export default function DestinationsScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   content: { padding: SPACING.lg, paddingBottom: SPACING.xl * 2 },
-  intro: { fontSize: 14, color: COLORS.text, lineHeight: 20, marginBottom: SPACING.md },
-  hint: { fontSize: 13, color: COLORS.muted, marginBottom: SPACING.md },
-  status: { fontSize: 13, fontWeight: '700' },
+  intro: { fontSize: 14, fontFamily: FONT.regular, color: COLORS.text, lineHeight: 20, marginBottom: SPACING.md },
+  hint: { fontSize: 13, fontFamily: FONT.regular, color: COLORS.muted, marginBottom: SPACING.md },
+  status: { fontSize: 13, fontFamily: FONT.bold },
   errorBox: { gap: SPACING.sm, marginBottom: SPACING.sm },
-  errorText: { fontSize: 14, color: COLORS.danger, lineHeight: 20 },
-  empty: { fontSize: 14, color: COLORS.muted },
+  errorText: { fontSize: 14, fontFamily: FONT.regular, color: COLORS.danger, lineHeight: 20 },
+  empty: { fontSize: 14, fontFamily: FONT.regular, color: COLORS.muted },
   item: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -152,11 +153,11 @@ const styles = StyleSheet.create({
     minHeight: 56,
     paddingVertical: SPACING.sm,
     borderTopWidth: 1,
-    borderTopColor: '#F0F1F3',
+    borderTopColor: COLORS.divider,
   },
   pressed: { opacity: 0.6, borderRadius: RADIUS.sm },
   itemText: { flex: 1 },
-  itemName: { fontSize: 15, fontWeight: '700', color: COLORS.text },
-  itemMeta: { fontSize: 13, color: COLORS.muted },
-  distance: { fontSize: 13, color: COLORS.text, fontWeight: '600' },
+  itemName: { fontSize: 15, fontFamily: FONT.bold, color: COLORS.text },
+  itemMeta: { fontSize: 13, fontFamily: FONT.regular, color: COLORS.muted },
+  distance: { fontSize: 13, color: COLORS.text, fontFamily: FONT.semibold },
 });

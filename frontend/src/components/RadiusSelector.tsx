@@ -3,6 +3,7 @@ import { RADIUS_OPTIONS } from '../config/env';
 import { COLORS } from '../theme/colors';
 import { formatRadius } from '../utils/format';
 import ChoiceChips from './ChoiceChips';
+import { FONT } from '../theme/typography';
 
 interface RadiusSelectorProps {
   value: number;
@@ -26,5 +27,5 @@ export default function RadiusSelector({ value, onChange }: RadiusSelectorProps)
 
 const styles = StyleSheet.create({
   wrapper: { marginBottom: 12 },
-  label: { fontSize: 14, fontWeight: '600', color: COLORS.text, marginBottom: 6 },
+  label: { fontSize: 14, fontFamily: FONT.semibold, color: COLORS.text, marginBottom: 6 },
 });

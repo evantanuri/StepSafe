@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { COLORS, RADIUS } from '../theme/colors';
+import { BORDER, COLORS, RADIUS, hardShadow } from '../theme/colors';
 import type { SidewalkReport } from '../types/api';
 import { formatDistance, formatTimeAgo } from '../utils/format';
 import { CATEGORY_INFO, SEVERITY_LABELS, STATUS_INFO } from '../utils/labels';
 import StatusBadge from './StatusBadge';
+import { FONT } from '../theme/typography';
 
 interface ReportListItemProps {
   report: SidewalkReport;
@@ -35,7 +36,7 @@ export default function ReportListItem({ report, distance, onPress }: ReportList
       testID={`report-item-${report.id}`}
     >
       <View style={[styles.icon, isGood && styles.iconGood]}>
-        <Ionicons name={category.icon} size={22} color={isGood ? COLORS.success : COLORS.accent} />
+        <Ionicons name={category.icon} size={22} color={COLORS.ink} />
       </View>
       <View style={styles.body}>
         <Text style={styles.title}>{category.label}</Text>
@@ -45,7 +46,7 @@ export default function ReportListItem({ report, distance, onPress }: ReportList
           <Text style={styles.barrier}>Hambatan disabilitas</Text>
         ) : null}
       </View>
-      <Ionicons name="chevron-forward" size={20} color={COLORS.muted} />
+      <Ionicons name="chevron-forward" size={20} color={COLORS.ink} />
     </Pressable>
   );
 }
@@ -58,23 +59,26 @@ const styles = StyleSheet.create({
     padding: 12,
     backgroundColor: COLORS.card,
     borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    marginBottom: 8,
+    borderWidth: BORDER,
+    borderColor: COLORS.ink,
+    marginBottom: 12,
+    ...hardShadow(4),
     minHeight: 64,
   },
-  pressed: { opacity: 0.7 },
+  pressed: { transform: [{ translateX: 2 }, { translateY: 2 }], ...hardShadow(2) },
   icon: {
     width: 40,
     height: 40,
     borderRadius: RADIUS.pill,
-    backgroundColor: '#FDEEE6',
+    backgroundColor: COLORS.accentSoft,
+    borderWidth: 1.5,
+    borderColor: COLORS.ink,
     alignItems: 'center',
     justifyContent: 'center',
   },
   iconGood: { backgroundColor: COLORS.successSoft },
   body: { flex: 1, gap: 4 },
-  title: { fontSize: 15, fontWeight: '700', color: COLORS.text },
-  meta: { fontSize: 13, color: COLORS.muted },
-  barrier: { fontSize: 12, color: COLORS.accent, fontWeight: '700' },
+  title: { fontSize: 15, fontFamily: FONT.bold, color: COLORS.text },
+  meta: { fontSize: 13, fontFamily: FONT.regular, color: COLORS.muted },
+  barrier: { fontSize: 12, color: COLORS.accent, fontFamily: FONT.bold },
 });

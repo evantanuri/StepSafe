@@ -3,13 +3,14 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { COLORS, SPACING } from '../theme/colors';
 import type { IconName } from '../utils/labels';
 import AppButton from './AppButton';
+import { FONT } from '../theme/typography';
 
 // Tampilan standar untuk keadaan loading, error, dan data kosong.
 
 export function LoadingView({ message = 'Memuat data...' }: { message?: string }) {
   return (
     <View style={styles.center} accessibilityLiveRegion="polite">
-      <ActivityIndicator size="large" color={COLORS.primary} />
+      <ActivityIndicator size="large" color={COLORS.ink} />
       <Text style={styles.message}>{message}</Text>
     </View>
   );
@@ -61,6 +62,6 @@ const styles = StyleSheet.create({
     paddingVertical: SPACING.xl,
     paddingHorizontal: SPACING.lg,
   },
-  title: { fontSize: 16, fontWeight: '700', color: COLORS.text, textAlign: 'center' },
-  message: { fontSize: 14, color: COLORS.muted, textAlign: 'center', marginBottom: SPACING.sm },
+  title: { fontSize: 16, fontFamily: FONT.bold, color: COLORS.text, textAlign: 'center' },
+  message: { fontSize: 14, fontFamily: FONT.regular, color: COLORS.muted, textAlign: 'center', marginBottom: SPACING.sm },
 });

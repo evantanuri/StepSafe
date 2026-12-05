@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { COLORS, RADIUS } from '../theme/colors';
+import { BORDER, COLORS, RADIUS, hardShadow } from '../theme/colors';
 import type { IconName } from '../utils/labels';
+import { FONT } from '../theme/typography';
 
 type Variant = 'primary' | 'outline' | 'danger' | 'ghost';
 
@@ -17,7 +18,15 @@ interface AppButtonProps {
   compact?: boolean;
 }
 
+const TEXT_COLORS: Record<Variant, string> = {
+  primary: COLORS.onPrimary,
+  outline: COLORS.ink,
+  danger: COLORS.onDanger,
+  ghost: COLORS.primaryDeep,
+};
+
 // Port TypeScript dari components/Button.js KatalogKu, ditambah status loading.
+// Gaya neo-brutalist: garis tinta 2 px dan bayangan tegas yang "ditekan" saat disentuh.
 export default function AppButton({
   title,
   onPress,
@@ -30,8 +39,8 @@ export default function AppButton({
   compact = false,
 }: AppButtonProps) {
   const inactive = disabled || loading;
-  const filled = variant === 'primary' || variant === 'danger';
-  const textColor = filled ? COLORS.onPrimary : COLORS.primary;
+  const textColor = TEXT_COLORS[variant];
+  const brutal = variant !== 'ghost';
 
   return (
     <Pressable
@@ -46,7 +55,10 @@ export default function AppButton({
         styles.base,
         compact && styles.compact,
         styles[variant],
-        (pressed || inactive) && styles.dim,
+        brutal && styles.brutal,
+        brutal && pressed && !inactive && styles.pressed,
+        inactive && styles.dim,
+        !brutal && pressed && styles.dim,
       ]}
     >
       <View style={styles.content}>
@@ -55,7 +67,7 @@ export default function AppButton({
         ) : icon ? (
           <Ionicons name={icon} size={20} color={textColor} />
         ) : null}
-        <Text style={[styles.text, { color: textColor }]}>{title}</Text>
+        <Text style={[styles.text, { color: textColor }, variant === 'ghost' && styles.link]}>{title}</Text>
       </View>
     </Pressable>
   );
@@ -74,8 +86,11 @@ const styles = StyleSheet.create({
   content: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   primary: { backgroundColor: COLORS.primary },
   danger: { backgroundColor: COLORS.danger },
-  outline: { backgroundColor: COLORS.card, borderWidth: 1.5, borderColor: COLORS.primary },
+  outline: { backgroundColor: COLORS.card },
   ghost: { backgroundColor: 'transparent' },
+  brutal: { borderWidth: BORDER, borderColor: COLORS.ink, ...hardShadow(4) },
+  pressed: { transform: [{ translateX: 2 }, { translateY: 2 }], ...hardShadow(2) },
   dim: { opacity: 0.55 },
-  text: { fontSize: 16, lineHeight: 20, fontWeight: '700' },
+  link: { textDecorationLine: 'underline' },
+  text: { fontSize: 16, lineHeight: 20, fontFamily: FONT.bold },
 });

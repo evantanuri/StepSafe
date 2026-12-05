@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { COLORS, RADIUS, SPACING } from '../theme/colors';
+import { BRUTAL_CARD, COLORS, SPACING } from '../theme/colors';
+import { FONT } from '../theme/typography';
 
 interface CardProps {
   title?: string;
@@ -31,15 +32,12 @@ export default function Card({ title, subtitle, children, style, right }: CardPr
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: COLORS.card,
-    borderRadius: RADIUS.lg,
+    ...BRUTAL_CARD,
     padding: SPACING.lg,
-    marginBottom: SPACING.md,
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
+    marginBottom: SPACING.lg,
   },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginBottom: SPACING.sm },
   headerText: { flex: 1 },
-  title: { fontSize: 16, fontWeight: '700', color: COLORS.text },
-  subtitle: { marginTop: 2, fontSize: 13, color: COLORS.muted },
+  title: { fontSize: 17, fontFamily: FONT.extrabold, color: COLORS.text },
+  subtitle: { marginTop: 2, fontSize: 13, fontFamily: FONT.regular, color: COLORS.muted },
 });

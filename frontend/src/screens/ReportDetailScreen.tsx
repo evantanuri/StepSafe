@@ -15,11 +15,12 @@ import { useRemoteData } from '../hooks/useRemoteData';
 import type { AppStackParamList } from '../navigation/types';
 import { ApiService, toApiError } from '../services/ApiService';
 import { getValidatedReportIds, markReportValidated } from '../services/localValidations';
-import { COLORS, RADIUS, SPACING } from '../theme/colors';
+import { BORDER, COLORS, RADIUS, SPACING } from '../theme/colors';
 import type { ValidationAction } from '../types/api';
 import { formatCoordinate, formatDateTime } from '../utils/format';
 import { ACTION_INFO, CATEGORY_INFO, SEVERITY_LABELS, STATUS_INFO, pinColorFor } from '../utils/labels';
 import { getConsensusProgress, getValidationAvailability } from '../utils/reportRules';
+import { FONT } from '../theme/typography';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'ReportDetail'>;
 type Feedback = { tone: 'success' | 'error' | 'info'; message: string };
@@ -126,7 +127,7 @@ export default function ReportDetailScreen({ route }: Props) {
       <Card>
         <View style={styles.titleRow}>
           <View style={[styles.icon, isGood && styles.iconGood]}>
-            <Ionicons name={category.icon} size={26} color={isGood ? COLORS.success : COLORS.accent} />
+            <Ionicons name={category.icon} size={26} color={COLORS.ink} />
           </View>
           <View style={styles.titleText}>
             <Text style={styles.title} accessibilityRole="header">
@@ -225,32 +226,44 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: RADIUS.pill,
-    backgroundColor: '#FDEEE6',
+    backgroundColor: COLORS.accentSoft,
+    borderWidth: BORDER,
+    borderColor: COLORS.ink,
     alignItems: 'center',
     justifyContent: 'center',
   },
   iconGood: { backgroundColor: COLORS.successSoft },
   titleText: { flex: 1, gap: 4 },
-  title: { fontSize: 20, fontWeight: '800', color: COLORS.text },
-  statusDescription: { fontSize: 13, color: COLORS.muted, marginBottom: SPACING.sm, lineHeight: 18 },
+  title: { fontSize: 20, fontFamily: FONT.extrabold, color: COLORS.text },
+  statusDescription: { fontSize: 13, fontFamily: FONT.regular, color: COLORS.muted, marginBottom: SPACING.sm, lineHeight: 18 },
   description: {
-    fontSize: 15,
+    fontSize: 15, fontFamily: FONT.regular,
     color: COLORS.text,
     lineHeight: 21,
     backgroundColor: COLORS.mutedSoft,
     padding: SPACING.md,
     borderRadius: RADIUS.md,
+    borderWidth: 1.5,
+    borderColor: COLORS.ink,
     marginBottom: SPACING.sm,
   },
-  mapWrapper: { borderRadius: RADIUS.md, overflow: 'hidden' },
+  mapWrapper: { borderRadius: RADIUS.md, overflow: 'hidden', borderWidth: BORDER, borderColor: COLORS.ink },
   map: { height: 160, width: '100%' },
   progressRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, marginVertical: 4 },
-  progressLabel: { width: 110, fontSize: 14, color: COLORS.text },
-  progressTrack: { flex: 1, height: 8, borderRadius: 4, backgroundColor: COLORS.mutedSoft, overflow: 'hidden' },
-  progressFill: { height: 8, backgroundColor: COLORS.primary },
-  progressCount: { width: 32, textAlign: 'right', fontSize: 14, fontWeight: '700', color: COLORS.text },
+  progressLabel: { width: 110, fontSize: 14, fontFamily: FONT.regular, color: COLORS.text },
+  progressTrack: {
+    flex: 1,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: COLORS.mutedSoft,
+    borderWidth: 1.5,
+    borderColor: COLORS.ink,
+    overflow: 'hidden',
+  },
+  progressFill: { height: '100%', backgroundColor: COLORS.primary },
+  progressCount: { width: 32, textAlign: 'right', fontSize: 14, fontFamily: FONT.bold, color: COLORS.text },
   actions: { marginTop: SPACING.md, gap: SPACING.sm },
-  actionsTitle: { fontSize: 15, fontWeight: '700', color: COLORS.text },
-  note: { fontSize: 13, color: COLORS.muted, lineHeight: 18 },
+  actionsTitle: { fontSize: 15, fontFamily: FONT.bold, color: COLORS.text },
+  note: { fontSize: 13, fontFamily: FONT.regular, color: COLORS.muted, lineHeight: 18 },
   reason: { marginTop: SPACING.md },
 });
