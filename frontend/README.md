@@ -13,7 +13,7 @@ tujuan dari kelompok mitra.
 
 | Layar | Navigasi | Endpoint |
 | --- | --- | --- |
-| Login, Daftar | Stack Auth | `POST /auth/login`, `POST /auth/register` |
+| Masuk dan Daftar (satu layar, pengalih beranimasi) | Stack Auth | `POST /auth/login`, `POST /auth/register` |
 | Peta Walkability | Tab Peta | `GET /walkability`, `GET /reports` |
 | Ringkasan Area | Tab Ringkasan | `GET /insights` |
 | Laporkan Kondisi (form dengan validasi) | Tab Lapor (tombol tengah) | `POST /reports` |
@@ -112,6 +112,10 @@ variable yang disimpan di EAS (`eas env:set`) tersedia saat build bila nanti dip
 
 ## Peta
 
+Daftar skor dan laporan di bawah peta adalah lembar bawah (`src/components/BottomSheet.tsx`).
+Pegangan di atasnya bisa digeser atau diketuk: ke atas menjadi daftar layar penuh tanpa peta,
+ke bawah memperbesar peta. Tombol perbesar peta juga memindahkan lembar ke posisi rendah.
+
 Peta memakai OpenStreetMap lewat Leaflet 1.9.4 di dalam WebView (`src/components/OsmMap.tsx`).
 Tidak ada API key maupun billing, sehingga peta tampil sama di Expo Go dan APK.
 
@@ -137,8 +141,13 @@ Tampilan mengikuti desain Figma "StepSafe UI Mobile" (halaman Screens dan Design
   kustom lewat `fontWeight`. Splash native tetap tampil sampai font selesai dimuat.
 - Tab bar kustom (`src/navigation/BrandTabBar.tsx`) dengan urutan Peta, Ringkasan, Lapor,
   Tujuan, Profil. Lapor adalah aksi utama sehingga tampil sebagai tombol bulat yang menonjol.
-- Login dan Daftar (`src/components/auth/AuthLayout.tsx`) memakai foto trotoar yang memudar ke
-  navy dan kartu form dengan pengalih Masuk/Daftar. Foto: Luis Gonzalez (Pexels),
+- Masuk dan Daftar (`src/screens/AuthScreen.tsx`, `src/components/auth/`) memakai foto trotoar
+  yang memudar ke navy (`expo-linear-gradient`) dan kartu form dengan pengalih Masuk/Daftar.
+  Keduanya satu layar agar perpindahan meniru Smart Animate Figma: banner memanjang atau
+  menyusut (400/240), kartu bergeser, penanda tab meluncur, dan judul serta form bertukar dengan
+  crossfade, semuanya 350 ms ease-in-out (`Animated`). Animasi dilewati jika
+  "Kurangi gerakan" aktif. Menekan chip StepSafe di kiri atas memutar ulang splash selama 2 siklus
+  animasi (`SplashReplay`). Foto: Luis Gonzalez (Pexels),
   `assets/login-banner.jpg`.
 
 ## Logo dan animasi splash

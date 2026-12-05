@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import AppButton from '../components/AppButton';
 import Banner from '../components/Banner';
+import BottomSheet from '../components/BottomSheet';
 import MapLegend from '../components/MapLegend';
 import OsmMap from '../components/OsmMap';
 import RadiusSelector from '../components/RadiusSelector';
@@ -29,7 +30,7 @@ import type { SidewalkReport, WalkabilityResponse } from '../types/api';
 import { formatDateTime } from '../utils/format';
 import { distanceMeters } from '../utils/geo';
 import { CATEGORY_INFO, PIN_STYLES, STATUS_INFO, legendKindsFor, pinColorFor } from '../utils/labels';
-import { mapHeightFor } from '../utils/layout';
+import { sheetSnapPoints } from '../utils/layout';
 import { isActiveReport } from '../utils/reportRules';
 import { FONT } from '../theme/typography';
 
@@ -44,9 +45,15 @@ export default function MapScreen() {
   const location = useCurrentLocation();
   const [showAllStatuses, setShowAllStatuses] = useState(false);
   const [legendVisible, setLegendVisible] = useState(true);
-  const [mapExpanded, setMapExpanded] = useState(false);
+  // Daftar di bawah peta adalah lembar yang bisa ditarik: 0 = layar penuh tanpa peta,
+  // 1 = posisi awal, 2 = rendah (peta diperbesar).
+  const [sheetIndex, setSheetIndex] = useState(1);
   const { height: windowHeight } = useWindowDimensions();
-  const mapHeight = mapHeightFor(windowHeight, mapExpanded);
+  const [containerHeight, setContainerHeight] = useState(0);
+  const available = containerHeight || windowHeight;
+  const sheetPoints = sheetSnapPoints(available, windowHeight);
+  const mapExpanded = sheetIndex === 2;
+  const mapHeight = mapExpanded ? sheetPoints[2] : sheetPoints[1];
 
   const { data, error, loading, refreshing, reload, refresh } = useRemoteData(
     () =>
@@ -177,8 +184,15 @@ export default function MapScreen() {
   );
 
   return (
-    <View style={styles.container}>
-      <View style={[styles.mapWrapper, { height: mapHeight }]}>
+    <View
+      style={styles.container}
+      onLayout={(event) => setContainerHeight(event.nativeEvent.layout.height)}
+    >
+      <View
+        style={[styles.mapWrapper, { height: mapHeight }]}
+        importantForAccessibility={sheetIndex === 0 ? 'no-hide-descendants' : 'auto'}
+        accessibilityElementsHidden={sheetIndex === 0}
+      >
         <OsmMap
           style={StyleSheet.absoluteFill}
           view={{ ...center, radius }}
@@ -207,7 +221,7 @@ export default function MapScreen() {
             />
           </Pressable>
           <Pressable
-            onPress={() => setMapExpanded((prev) => !prev)}
+            onPress={() => setSheetIndex((prev) => (prev === 2 ? 1 : 2))}
             accessibilityRole="button"
             accessibilityLabel={mapExpanded ? 'Perkecil peta' : 'Perbesar peta'}
             style={({ pressed }) => [styles.mapButton, pressed && styles.mapButtonPressed]}
@@ -227,6 +241,15 @@ export default function MapScreen() {
         ) : null}
       </View>
 
+      <BottomSheet
+        snapPoints={sheetPoints}
+        index={sheetIndex}
+        onIndexChange={setSheetIndex}
+        handleLabel={
+          sheetIndex === 0 ? 'Daftar layar penuh. Ketuk untuk menampilkan peta' : 'Ketuk untuk menampilkan daftar layar penuh'
+        }
+        testID="map-sheet"
+      >
       <FlatList
         style={styles.list}
         contentContainerStyle={styles.listContent}
@@ -257,13 +280,15 @@ export default function MapScreen() {
         }
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
       />
+      </BottomSheet>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
-  mapWrapper: { width: '100%', borderBottomWidth: BORDER, borderBottomColor: COLORS.ink },
+  // Warna latar sama dengan latar peta agar tidak ada celah saat peta mengecil di bawah lembar.
+  container: { flex: 1, backgroundColor: '#E8EEF0' },
+  mapWrapper: { width: '100%' },
   mapActions: { position: 'absolute', top: SPACING.sm, right: SPACING.sm, gap: SPACING.sm },
   mapButton: {
     width: 44,
@@ -280,7 +305,7 @@ const styles = StyleSheet.create({
   // Legenda tidak menangkap sentuhan agar peta di bawahnya tetap bisa digeser.
   legend: { position: 'absolute', left: SPACING.sm, bottom: SPACING.sm, pointerEvents: 'none' },
   list: { flex: 1 },
-  listContent: { padding: SPACING.lg, paddingBottom: SPACING.xl * 2 },
+  listContent: { paddingHorizontal: SPACING.lg, paddingTop: SPACING.xs, paddingBottom: SPACING.xl * 2 },
   controls: { flexDirection: 'row', gap: SPACING.sm, marginBottom: SPACING.sm },
   hint: { fontSize: 13, fontFamily: FONT.regular, color: COLORS.muted, marginBottom: SPACING.md },
   listHeader: {
