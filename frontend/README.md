@@ -147,7 +147,8 @@ Logo adalah huruf S isometrik dari 9 balok bergaya LEGO, digambar dengan `react-
 (`src/components/brand/AnimatedLogo.tsx`). Geometri, warna, dan waktu animasi ada di satu
 berkas, `src/components/brand/logoGeometry.ts`, dan sama dengan frame "01 Splash" di Figma.
 
-- Saat sesi dipulihkan, `BrandSplash` tampil dengan latar navy dan tanpa progress bar.
+- Saat aplikasi dibuka, `BrandSplash` tampil dengan latar navy dan tanpa progress bar, minimal
+  2 siklus animasi (4,12 detik) atau sampai sesi selesai dipulihkan jika lebih lama.
 - Animasi: tiap balok melompat bergantian mengikuti jalur S. Jedanya 150 ms per balok, naik
   180 ms (ease-out) setinggi 14/220 lebar logo, lalu turun 180 ms (ease-in). Setelah itu jeda
   500 ms, sehingga satu siklus 2,06 detik dan berulang terus.

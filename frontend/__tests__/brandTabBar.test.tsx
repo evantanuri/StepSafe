@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import BrandTabBar from '../src/navigation/BrandTabBar';
 
 const ORDER = ['Peta', 'Ringkasan', 'Lapor', 'Tujuan', 'Profil'];
@@ -18,7 +19,7 @@ function setup(activeIndex = 0) {
     navigation,
     insets: { top: 0, bottom: 0, left: 0, right: 0 },
   };
-  return { props: props as never, navigation };
+  return { props: props as unknown as BottomTabBarProps, navigation };
 }
 
 describe('BrandTabBar', () => {

@@ -2,6 +2,8 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAuth } from '../context/AuthContext';
 import BrandSplash from '../components/brand/BrandSplash';
+import { HOP_CYCLE_MS } from '../components/brand/logoGeometry';
+import { useMinimumDuration } from '../hooks/useMinimumDuration';
 import DestinationDetailScreen from '../screens/DestinationDetailScreen';
 import DestinationsScreen from '../screens/DestinationsScreen';
 import InsightScreen from '../screens/InsightScreen';
@@ -18,6 +20,8 @@ import { FONT } from '../theme/typography';
 
 // Struktur mengikuti pola AppNavigator KatalogKu: stack di luar, tab di dalam.
 // Stack Auth tampil sebelum login; stack App setelah login.
+
+export const SPLASH_MIN_MS = 2 * HOP_CYCLE_MS;
 
 const AuthStack = createNativeStackNavigator<AuthStackParamList>();
 const AppStack = createNativeStackNavigator<AppStackParamList>();
@@ -52,8 +56,11 @@ function MainTabs() {
 
 export default function RootNavigator() {
   const { status } = useAuth();
+  // Splash tampil minimal 2 siklus animasi (2 x 2,06 detik) saat aplikasi dibuka,
+  // agar lompatan 9 balok terlihat utuh meski sesi pulih lebih cepat.
+  const splashDone = useMinimumDuration(SPLASH_MIN_MS);
 
-  if (status === 'restoring') return <BrandSplash message="Memulihkan sesi..." />;
+  if (status === 'restoring' || !splashDone) return <BrandSplash message="Memulihkan sesi..." />;
 
   if (status === 'signedOut') {
     return (
