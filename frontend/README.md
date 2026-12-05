@@ -108,9 +108,17 @@ Profil `production` dan `preview` menghasilkan `.apk` dengan `EXPO_PUBLIC_API_UR
 Ganti nama hasil unduhan menjadi `Aplikasi_Release.apk`.
 
 Peta Google di APK membutuhkan API key "Maps SDK for Android" yang dibatasi ke package
-`com.stepsafe.k01` dan SHA-1 keystore EAS. Simpan sebagai environment variable EAS bernama
-`GOOGLE_MAPS_ANDROID_API_KEY`. `app.config.js` menyuntikkannya saat build. Jangan menulis key di
-repositori. Expo Go tidak memerlukan key ini.
+`com.stepsafe.k01` dan SHA-1 keystore EAS. Simpan sebagai environment variable EAS, lalu
+`app.config.js` menyuntikkannya saat build. Jangan menulis key di repositori. Expo Go tidak
+memerlukan key ini.
+
+```bash
+npx eas-cli@latest env:set --name GOOGLE_MAPS_ANDROID_API_KEY --value <KEY> \
+  --environment preview --environment production --visibility sensitive
+```
+
+Profil `preview` dan `production` di `eas.json` memakai field `environment`, sehingga variabel ini
+tersedia saat build.
 
 ## Integrasi kelompok mitra
 
