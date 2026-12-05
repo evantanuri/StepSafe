@@ -1,20 +1,16 @@
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useState } from 'react';
-import AppButton from '../components/AppButton';
-import AuthLayout from '../components/auth/AuthLayout';
-import Banner from '../components/Banner';
-import TextField from '../components/TextField';
-import { useAuth } from '../context/AuthContext';
-import { useForm } from '../hooks/useForm';
-import type { AuthStackParamList } from '../navigation/types';
-import { toApiError } from '../services/ApiService';
-import { validateRegister, type RegisterValues } from '../utils/validators';
-
-type Props = NativeStackScreenProps<AuthStackParamList, 'Register'>;
+import { useAuth } from '../../context/AuthContext';
+import { useForm } from '../../hooks/useForm';
+import { toApiError } from '../../services/ApiService';
+import { validateRegister, type RegisterValues } from '../../utils/validators';
+import AppButton from '../AppButton';
+import Banner from '../Banner';
+import TextField from '../TextField';
 
 const INITIAL_VALUES: RegisterValues = { name: '', email: '', password: '', confirmPassword: '' };
 
-export default function RegisterScreen({ navigation }: Props) {
+/** Isi kartu Daftar. Kerangka dan animasi perpindahan ada di AuthScreen. */
+export default function RegisterForm() {
   const { register } = useAuth();
   const { values, errors, handleChange, submit } = useForm(INITIAL_VALUES, validateRegister);
   const [submitting, setSubmitting] = useState(false);
@@ -32,13 +28,7 @@ export default function RegisterScreen({ navigation }: Props) {
   });
 
   return (
-    <AuthLayout
-      active="Daftar"
-      onSwitch={() => navigation.goBack()}
-      bannerHeight={240}
-      headline="Buat akun StepSafe"
-      subtitle="Akun dipakai untuk mengirim laporan dan memvalidasi laporan pengguna lain."
-    >
+    <>
       {submitError ? <Banner tone="error" message={submitError} testID="register-error" /> : null}
 
       <TextField
@@ -92,6 +82,6 @@ export default function RegisterScreen({ navigation }: Props) {
         loading={submitting}
         testID="register-submit"
       />
-    </AuthLayout>
+    </>
   );
 }

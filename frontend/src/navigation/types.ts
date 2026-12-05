@@ -3,8 +3,8 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { PartnerDestination } from '../services/PartnerService';
 
 export type AuthStackParamList = {
-  Login: undefined;
-  Register: undefined;
+  /** Masuk dan Daftar dalam satu layar agar perpindahannya beranimasi. */
+  Auth: undefined;
 };
 
 export type MainTabParamList = {

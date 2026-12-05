@@ -1,24 +1,20 @@
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
-import AppButton from '../components/AppButton';
-import AuthLayout from '../components/auth/AuthLayout';
-import Banner from '../components/Banner';
-import TextField from '../components/TextField';
-import { useAuth } from '../context/AuthContext';
-import { useForm } from '../hooks/useForm';
-import type { AuthStackParamList } from '../navigation/types';
-import { toApiError } from '../services/ApiService';
-import { COLORS, SPACING } from '../theme/colors';
-import { validateLogin, type LoginValues } from '../utils/validators';
-import { FONT } from '../theme/typography';
-
-type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
+import { useAuth } from '../../context/AuthContext';
+import { useForm } from '../../hooks/useForm';
+import { toApiError } from '../../services/ApiService';
+import { COLORS, SPACING } from '../../theme/colors';
+import { FONT } from '../../theme/typography';
+import { validateLogin, type LoginValues } from '../../utils/validators';
+import AppButton from '../AppButton';
+import Banner from '../Banner';
+import TextField from '../TextField';
 
 const DEMO_ACCOUNT: LoginValues = { email: 'demo@stepsafe.test', password: 'demo123' };
 const INITIAL_VALUES: LoginValues = { email: '', password: '' };
 
-export default function LoginScreen({ navigation }: Props) {
+/** Isi kartu Masuk. Kerangka dan animasi perpindahan ada di AuthScreen. */
+export default function LoginForm() {
   const { login, notice, clearNotice } = useAuth();
   const { values, errors, handleChange, submit, setValues, setErrors } = useForm(
     INITIAL_VALUES,
@@ -46,13 +42,7 @@ export default function LoginScreen({ navigation }: Props) {
   };
 
   return (
-    <AuthLayout
-      active="Masuk"
-      onSwitch={() => navigation.navigate('Register')}
-      bannerHeight={400}
-      headline="Jalan kaki lebih aman, mulai dari trotoar."
-      subtitle="Cek kondisi trotoar dan laporkan hambatan di sekitarmu."
-    >
+    <>
       {notice ? <Banner tone="warning" message={notice} /> : null}
       {submitError ? <Banner tone="error" message={submitError} testID="login-error" /> : null}
 
@@ -101,7 +91,7 @@ export default function LoginScreen({ navigation }: Props) {
         loading={submitting}
         testID="login-submit"
       />
-    </AuthLayout>
+    </>
   );
 }
 

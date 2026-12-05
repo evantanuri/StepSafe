@@ -1,13 +1,14 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import LoginScreen from '../src/screens/LoginScreen';
+import AuthScreen from '../src/screens/AuthScreen';
 import { ApiError } from '../src/services/ApiService';
 
 const mockLogin = jest.fn();
 const mockClearNotice = jest.fn();
+const mockRegister = jest.fn();
 
 jest.mock('../src/context/AuthContext', () => ({
-  useAuth: () => ({ login: mockLogin, notice: null, clearNotice: mockClearNotice }),
+  useAuth: () => ({ login: mockLogin, register: mockRegister, notice: null, clearNotice: mockClearNotice }),
 }));
 
 const metrics = {
@@ -16,22 +17,20 @@ const metrics = {
 };
 
 async function renderLogin() {
-  const navigation = { navigate: jest.fn() };
   await render(
     <SafeAreaProvider initialMetrics={metrics}>
-      {/* Hanya navigate yang dipakai layar ini. */}
-      <LoginScreen navigation={navigation as never} route={{ key: 'Login', name: 'Login' } as never} />
+      <AuthScreen />
     </SafeAreaProvider>,
   );
-  return navigation;
 }
 
 beforeEach(() => {
   mockLogin.mockReset();
+  mockRegister.mockReset();
   mockClearNotice.mockReset();
 });
 
-describe('LoginScreen', () => {
+describe('AuthScreen', () => {
   it('menampilkan pesan validasi dan tidak memanggil API saat form kosong', async () => {
     await renderLogin();
     await fireEvent.press(screen.getByTestId('login-submit'));
@@ -75,9 +74,31 @@ describe('LoginScreen', () => {
     ).toBeOnTheScreen();
   });
 
-  it('tab Daftar membuka layar Register', async () => {
-    const navigation = await renderLogin();
+  it('tab Daftar menampilkan form daftar di layar yang sama, lalu bisa kembali', async () => {
+    await renderLogin();
+    expect(screen.getByRole('tab', { name: 'Masuk' })).toBeSelected();
+
     await fireEvent.press(screen.getByRole('tab', { name: 'Daftar' }));
-    expect(navigation.navigate).toHaveBeenCalledWith('Register');
+    expect(screen.getByRole('tab', { name: 'Daftar' })).toBeSelected();
+    expect(screen.getByTestId('register-name')).toBeOnTheScreen();
+    expect(screen.getByText('Buat akun StepSafe')).toBeOnTheScreen();
+    // Form lama dilepas setelah animasi crossfade selesai.
+    await waitFor(() => expect(screen.queryByTestId('login-email', { includeHiddenElements: true })).not.toBeOnTheScreen());
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'Masuk' }));
+    expect(screen.getByTestId('login-email')).toBeOnTheScreen();
+    await waitFor(() => expect(screen.queryByTestId('register-name', { includeHiddenElements: true })).not.toBeOnTheScreen());
+  });
+
+  it('form daftar tetap memvalidasi konfirmasi password', async () => {
+    await renderLogin();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Daftar' }));
+    await waitFor(() => expect(screen.queryByTestId('login-email', { includeHiddenElements: true })).not.toBeOnTheScreen());
+    await fireEvent.changeText(screen.getByTestId('register-name'), 'Pengguna Uji');
+    await fireEvent.changeText(screen.getByTestId('register-email'), 'uji@stepsafe.test');
+    await fireEvent.changeText(screen.getByTestId('register-password'), 'rahasia1');
+    await fireEvent.changeText(screen.getByTestId('register-confirm'), 'rahasia2');
+    await fireEvent.press(screen.getByTestId('register-submit'));
+    expect(mockRegister).not.toHaveBeenCalled();
   });
 });

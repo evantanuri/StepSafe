@@ -7,10 +7,9 @@ import { useMinimumDuration } from '../hooks/useMinimumDuration';
 import DestinationDetailScreen from '../screens/DestinationDetailScreen';
 import DestinationsScreen from '../screens/DestinationsScreen';
 import InsightScreen from '../screens/InsightScreen';
-import LoginScreen from '../screens/LoginScreen';
+import AuthScreen from '../screens/AuthScreen';
 import MapScreen from '../screens/MapScreen';
 import ProfileScreen from '../screens/ProfileScreen';
-import RegisterScreen from '../screens/RegisterScreen';
 import ReportDetailScreen from '../screens/ReportDetailScreen';
 import ReportFormScreen from '../screens/ReportFormScreen';
 import { BORDER, COLORS } from '../theme/colors';
@@ -65,8 +64,7 @@ export default function RootNavigator() {
   if (status === 'signedOut') {
     return (
       <AuthStack.Navigator screenOptions={{ headerShown: false }}>
-        <AuthStack.Screen name="Login" component={LoginScreen} />
-        <AuthStack.Screen name="Register" component={RegisterScreen} />
+        <AuthStack.Screen name="Auth" component={AuthScreen} />
       </AuthStack.Navigator>
     );
   }
