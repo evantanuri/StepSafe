@@ -107,18 +107,21 @@ npx eas-cli@latest build -p android --profile production
 Profil `production` dan `preview` menghasilkan `.apk` dengan `EXPO_PUBLIC_API_URL=https://stepsafe.stei.fun/api`.
 Ganti nama hasil unduhan menjadi `Aplikasi_Release.apk`.
 
-Peta Google di APK membutuhkan API key "Maps SDK for Android" yang dibatasi ke package
-`com.stepsafe.k01` dan SHA-1 keystore EAS. Simpan sebagai environment variable EAS, lalu
-`app.config.js` menyuntikkannya saat build. Jangan menulis key di repositori. Expo Go tidak
-memerlukan key ini.
+Profil `preview` dan `production` di `eas.json` memakai field `environment`, sehingga environment
+variable yang disimpan di EAS (`eas env:set`) tersedia saat build bila nanti diperlukan.
 
-```bash
-npx eas-cli@latest env:set --name GOOGLE_MAPS_ANDROID_API_KEY --value <KEY> \
-  --environment preview --environment production --visibility sensitive
-```
+## Peta
 
-Profil `preview` dan `production` di `eas.json` memakai field `environment`, sehingga variabel ini
-tersedia saat build.
+Peta memakai OpenStreetMap lewat Leaflet 1.9.4 di dalam WebView (`src/components/OsmMap.tsx`).
+Tidak ada API key maupun billing, sehingga peta tampil sama di Expo Go dan APK.
+
+- Leaflet disertakan di aplikasi (`src/components/osm/leafletAssets.ts`, dibuat oleh
+  `node scripts/vendor-leaflet.js`), jadi peta tidak bergantung pada CDN.
+- Tile diambil dari `tile.openstreetmap.org` dengan atribusi "© OpenStreetMap" sesuai kebijakan
+  tile OSM. Pemakaian aplikasi demo ini jauh di bawah batas wajar.
+- Tombol "Rute jalan kaki" tetap membuka Google Maps lewat tautan biasa, yang tidak memerlukan key.
+- Peta awalnya direncanakan memakai Google Maps SDK. Rencana itu diganti karena akun billing
+  Google Cloud tidak dapat dibuat.
 
 ## Integrasi kelompok mitra
 
