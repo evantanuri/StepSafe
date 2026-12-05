@@ -89,10 +89,9 @@ export const ACTION_INFO: Record<
 };
 
 /**
- * Jenis pin di peta. Di Android, react-native-maps hanya memakai HUE dari
- * pinColor (MapMarkerManager: Color.colorToHSV), sehingga warna seperti
- * "orange", "tan", dan "linen" tampil sama. Setiap jenis diberi hue yang
- * berjauhan, dan legenda memakai warna yang sama persis.
+ * Jenis pin di peta. Pin digambar sebagai SVG di peta Leaflet dengan warna yang
+ * sama persis dengan legenda. Setiap jenis diberi hue yang berjauhan agar tetap
+ * mudah dibedakan, termasuk oleh pengguna dengan kepekaan warna berbeda.
  */
 export type PinKind = 'verified' | 'pending' | 'good' | 'resolved' | 'expired' | 'rejected' | 'center';
 

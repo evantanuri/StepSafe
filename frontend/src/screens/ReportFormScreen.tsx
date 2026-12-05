@@ -11,11 +11,11 @@ import {
   Text,
   View,
 } from 'react-native';
-import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import AppButton from '../components/AppButton';
 import Banner from '../components/Banner';
 import Card from '../components/Card';
 import ChoiceChips from '../components/ChoiceChips';
+import OsmMap from '../components/OsmMap';
 import TextField from '../components/TextField';
 import { DESCRIPTION_MAX_LENGTH, REPORT_TTL_DAYS } from '../config/env';
 import { useArea } from '../context/AreaContext';
@@ -32,8 +32,8 @@ import {
 import { COLORS, SPACING } from '../theme/colors';
 import { REPORT_CATEGORIES, type ReportCategory } from '../types/api';
 import { formatCoordinate } from '../utils/format';
-import { regionForRadius, type Coordinates } from '../utils/geo';
-import { CATEGORY_INFO, SEVERITY_LABELS } from '../utils/labels';
+import type { Coordinates } from '../utils/geo';
+import { CATEGORY_INFO, PIN_STYLES, SEVERITY_LABELS } from '../utils/labels';
 import {
   hasErrors,
   parseCoordinate,
@@ -236,27 +236,21 @@ export default function ReportFormScreen() {
 
         <Card title="1. Lokasi kondisi" subtitle="Ketuk peta kecil untuk memindahkan titik.">
           <View style={styles.mapWrapper}>
-            <MapView
-              provider={PROVIDER_GOOGLE}
+            <OsmMap
               style={styles.miniMap}
-              region={
+              interaction="tap"
+              view={point ? { ...point, zoom: 17 } : { ...center, radius: 300 }}
+              markers={
                 point
-                  ? { ...point, latitudeDelta: 0.004, longitudeDelta: 0.004 }
-                  : regionForRadius(center, 300)
+                  ? [{ id: 'report-point', ...point, color: PIN_STYLES.pending.color, title: 'Titik laporan' }]
+                  : []
               }
-              scrollEnabled={false}
-              zoomEnabled={false}
-              rotateEnabled={false}
-              pitchEnabled={false}
-              toolbarEnabled={false}
-              onPress={(event) => {
-                applyCoords(event.nativeEvent.coordinate);
+              onPress={(coords) => {
+                applyCoords(coords);
                 setLocationNote('Titik dipindahkan lewat peta.');
               }}
               accessibilityLabel="Peta kecil titik laporan. Koordinat juga dapat diisi pada kolom di bawah."
-            >
-              {point ? <Marker coordinate={point} title="Titik laporan" /> : null}
-            </MapView>
+            />
           </View>
           {locationMessage ? <Banner tone="warning" message={locationMessage} /> : null}
           {locationNote ? <Text style={styles.note}>{locationNote}</Text> : null}
@@ -379,7 +373,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: COLORS.background },
   content: { padding: SPACING.lg, paddingBottom: SPACING.xl * 2 },
   mapWrapper: { borderRadius: 12, overflow: 'hidden', marginBottom: SPACING.sm },
-  miniMap: { height: 170, width: '100%' },
+  miniMap: { height: 190, width: '100%' },
   row: { flexDirection: 'row', gap: SPACING.sm, marginVertical: SPACING.sm },
   coordRow: { flexDirection: 'row', gap: SPACING.sm },
   coordField: { flex: 1 },

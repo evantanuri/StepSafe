@@ -25,6 +25,15 @@ export const DEFAULT_CENTER = {
   label: 'Kampus ITB Ganesha',
 } as const;
 
+// Peta memakai OpenStreetMap lewat Leaflet (tanpa API key dan billing).
+// Atribusi wajib ditampilkan sesuai kebijakan tile OSM. Halaman peta di WebView
+// memakai origin domain kelompok agar setiap permintaan tile membawa Referer yang
+// jelas; tidak ada permintaan yang dikirim ke domain itu.
+export const OSM_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+export const OSM_ATTRIBUTION =
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+export const MAP_PAGE_ORIGIN = 'https://stepsafe.stei.fun/';
+
 export const DEFAULT_RADIUS_M = 500;
 export const RADIUS_OPTIONS = [250, 500, 1000, 2000] as const;
 export const DESTINATION_RADIUS_M = 300;

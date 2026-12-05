@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   FlatList,
   Pressable,
@@ -10,10 +10,10 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import MapView, { Circle, Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import AppButton from '../components/AppButton';
 import Banner from '../components/Banner';
 import MapLegend from '../components/MapLegend';
+import OsmMap from '../components/OsmMap';
 import RadiusSelector from '../components/RadiusSelector';
 import ReportListItem from '../components/ReportListItem';
 import ScoreCard from '../components/ScoreCard';
@@ -27,7 +27,7 @@ import { areaCacheKey, fetchWithCache } from '../services/cache';
 import { COLORS, SPACING } from '../theme/colors';
 import type { SidewalkReport, WalkabilityResponse } from '../types/api';
 import { formatDateTime } from '../utils/format';
-import { distanceMeters, regionForRadius } from '../utils/geo';
+import { distanceMeters } from '../utils/geo';
 import { CATEGORY_INFO, PIN_STYLES, STATUS_INFO, legendKindsFor, pinColorFor } from '../utils/labels';
 import { mapHeightFor } from '../utils/layout';
 import { isActiveReport } from '../utils/reportRules';
@@ -41,7 +41,6 @@ export default function MapScreen() {
   const navigation = useNavigation<AppNavigation>();
   const { center, radius, setCenter, setRadius, sourceLabel, resetToDefault } = useArea();
   const location = useCurrentLocation();
-  const mapRef = useRef<MapView>(null);
   const [showAllStatuses, setShowAllStatuses] = useState(false);
   const [legendVisible, setLegendVisible] = useState(true);
   const [mapExpanded, setMapExpanded] = useState(false);
@@ -64,10 +63,6 @@ export default function MapScreen() {
     `area:${center.latitude},${center.longitude},${radius}`,
   );
 
-  useEffect(() => {
-    mapRef.current?.animateToRegion(regionForRadius(center, radius), 400);
-  }, [center, radius, mapExpanded]);
-
   const sortedReports = useMemo(() => {
     const reports = data?.data.reports ?? [];
     return reports
@@ -79,10 +74,37 @@ export default function MapScreen() {
   }, [data, center]);
 
   const activeCount = sortedReports.filter(({ report }) => isActiveReport(report)).length;
-  const visibleReports = showAllStatuses
-    ? sortedReports
-    : sortedReports.filter(({ report }) => isActiveReport(report));
+  const visibleReports = useMemo(
+    () =>
+      showAllStatuses
+        ? sortedReports
+        : sortedReports.filter(({ report }) => isActiveReport(report)),
+    [showAllStatuses, sortedReports],
+  );
   const legendKinds = legendKindsFor(visibleReports.map(({ report }) => report));
+
+  const mapMarkers = useMemo(
+    () => [
+      {
+        id: 'center',
+        latitude: center.latitude,
+        longitude: center.longitude,
+        color: PIN_STYLES.center.color,
+        title: 'Titik area',
+        description: sourceLabel,
+      },
+      ...visibleReports.map(({ report }) => ({
+        id: String(report.id),
+        latitude: report.lat,
+        longitude: report.lng,
+        color: pinColorFor(report.category, report.status),
+        title: CATEGORY_INFO[report.category].label,
+        description: STATUS_INFO[report.status].label,
+        tappable: true,
+      })),
+    ],
+    [center, sourceLabel, visibleReports],
+  );
 
   const useMyLocation = async () => {
     const coords = await location.locate();
@@ -156,40 +178,18 @@ export default function MapScreen() {
   return (
     <View style={styles.container}>
       <View style={[styles.mapWrapper, { height: mapHeight }]}>
-        <MapView
-          ref={mapRef}
-          provider={PROVIDER_GOOGLE}
+        <OsmMap
           style={StyleSheet.absoluteFill}
-          initialRegion={regionForRadius(center, radius)}
-          onLongPress={(event) => setCenter(event.nativeEvent.coordinate, 'map')}
-          showsUserLocation={location.status === 'ready'}
-          toolbarEnabled={false}
+          view={{ ...center, radius }}
+          circle={{ ...center, radius }}
+          markers={mapMarkers}
+          userLocation={location.status === 'ready' ? location.coords : null}
+          onLongPress={(coords) => setCenter(coords, 'map')}
+          onMarkerPress={(id) => {
+            if (id !== 'center') openReport(Number(id));
+          }}
           accessibilityLabel="Peta laporan trotoar. Informasi yang sama tersedia pada daftar di bawah peta."
-        >
-          <Circle
-            center={center}
-            radius={radius}
-            strokeColor={COLORS.primary}
-            strokeWidth={2}
-            fillColor="rgba(15, 92, 85, 0.10)"
-          />
-          <Marker
-            coordinate={center}
-            title="Titik area"
-            description={sourceLabel}
-            pinColor={PIN_STYLES.center.color}
-          />
-          {visibleReports.map(({ report }) => (
-            <Marker
-              key={report.id}
-              coordinate={{ latitude: report.lat, longitude: report.lng }}
-              title={CATEGORY_INFO[report.category].label}
-              description={`${STATUS_INFO[report.status].label}. Ketuk untuk detail.`}
-              pinColor={pinColorFor(report.category, report.status)}
-              onCalloutPress={() => openReport(report.id)}
-            />
-          ))}
-        </MapView>
+        />
 
         <View style={styles.mapActions}>
           <Pressable

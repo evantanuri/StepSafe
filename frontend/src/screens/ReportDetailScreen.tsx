@@ -2,11 +2,11 @@ import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import AppButton from '../components/AppButton';
 import Banner from '../components/Banner';
 import Card from '../components/Card';
 import InfoRow from '../components/InfoRow';
+import OsmMap from '../components/OsmMap';
 import { ErrorView, LoadingView } from '../components/StateViews';
 import StatusBadge from '../components/StatusBadge';
 import { CONSENSUS_THRESHOLD } from '../config/env';
@@ -18,7 +18,7 @@ import { getValidatedReportIds, markReportValidated } from '../services/localVal
 import { COLORS, RADIUS, SPACING } from '../theme/colors';
 import type { ValidationAction } from '../types/api';
 import { formatCoordinate, formatDateTime } from '../utils/format';
-import { ACTION_INFO, CATEGORY_INFO, SEVERITY_LABELS, STATUS_INFO } from '../utils/labels';
+import { ACTION_INFO, CATEGORY_INFO, SEVERITY_LABELS, STATUS_INFO, pinColorFor } from '../utils/labels';
 import { getConsensusProgress, getValidationAvailability } from '../utils/reportRules';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'ReportDetail'>;
@@ -152,17 +152,20 @@ export default function ReportDetailScreen({ route }: Props) {
 
       <Card title="Lokasi" subtitle={`${formatCoordinate(report.lat)}, ${formatCoordinate(report.lng)}`}>
         <View style={styles.mapWrapper}>
-          <MapView
-            provider={PROVIDER_GOOGLE}
+          <OsmMap
             style={styles.map}
-            initialRegion={{ ...point, latitudeDelta: 0.004, longitudeDelta: 0.004 }}
-            liteMode
-            scrollEnabled={false}
-            zoomEnabled={false}
+            interaction="none"
+            view={{ ...point, zoom: 17 }}
+            markers={[
+              {
+                id: 'report',
+                ...point,
+                color: pinColorFor(report.category, report.status),
+                title: category.label,
+              },
+            ]}
             accessibilityLabel={`Peta lokasi laporan di koordinat ${formatCoordinate(report.lat)}, ${formatCoordinate(report.lng)}`}
-          >
-            <Marker coordinate={point} title={category.label} />
-          </MapView>
+          />
         </View>
       </Card>
 

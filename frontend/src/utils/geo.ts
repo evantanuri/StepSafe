@@ -16,14 +16,6 @@ export function distanceMeters(a: Coordinates, b: Coordinates): number {
   return 2 * EARTH_RADIUS_METERS * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 }
 
-/** Delta region peta agar lingkaran radius terlihat utuh. */
-export function regionForRadius(center: Coordinates, radiusMeters: number) {
-  const latitudeDelta = Math.max((radiusMeters * 2.6) / 111_000, 0.004);
-  const longitudeDelta =
-    latitudeDelta / Math.max(Math.cos((center.latitude * Math.PI) / 180), 0.2);
-  return { ...center, latitudeDelta, longitudeDelta };
-}
-
 /**
  * Tautan Google Maps untuk rute jalan kaki. StepSafe tidak menghitung rute
  * sendiri; aplikasi peta eksternal yang menyusun rutenya.
