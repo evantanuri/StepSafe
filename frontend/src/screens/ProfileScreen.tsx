@@ -121,7 +121,7 @@ export default function ProfileScreen() {
       <Card title="Tentang aplikasi">
         <InfoRow label="Versi" value={Constants.expoConfig?.version ?? '-'} />
         <InfoRow label="Kelompok" value="StepSafe (K01)" />
-        <InfoRow label="Mata kuliah" value="II3140 PWAM · II3160 TST" />
+        <InfoRow label="Mata kuliah" value="II3140 PAWM · II3160 TST" />
       </Card>
 
       <AppButton title="Keluar" icon="log-out-outline" variant="danger" onPress={confirmLogout} />

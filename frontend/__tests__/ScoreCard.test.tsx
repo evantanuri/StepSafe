@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import ScoreCard from '../src/components/ScoreCard';
 import type { EnvironmentalConditions } from '../src/types/api';
 
@@ -33,6 +33,9 @@ describe('ScoreCard', () => {
 
     expect(screen.getByText('56')).toBeOnTheScreen();
     expect(screen.getByText('Cukup')).toBeOnTheScreen();
+    // Penjelasan tersembunyi sampai tombol panah ditekan.
+    expect(screen.queryByText('1 hambatan disabilitas (penalti 1,5 kali).')).toBeNull();
+    await fireEvent.press(screen.getByTestId('score-detail-toggle'));
     expect(screen.getByText('1 hambatan disabilitas (penalti 1,5 kali).')).toBeOnTheScreen();
   });
 
