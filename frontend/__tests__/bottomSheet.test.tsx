@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native';
+import { act, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import BottomSheet from '../src/components/BottomSheet';
 import { sheetSnapPoints } from '../src/utils/layout';
@@ -29,7 +29,7 @@ describe('BottomSheet', () => {
       </BottomSheet>,
     );
     expect(screen.getByText('Isi')).toBeOnTheScreen();
-    screen.getByTestId('sheet-handle').props.onAccessibilityTap();
+    await act(() => screen.getByTestId('sheet-handle').props.onAccessibilityTap());
     expect(onIndexChange).toHaveBeenLastCalledWith(0);
 
     await rerender(
@@ -37,7 +37,7 @@ describe('BottomSheet', () => {
         <Text>Isi</Text>
       </BottomSheet>,
     );
-    screen.getByTestId('sheet-handle').props.onAccessibilityTap();
+    await act(() => screen.getByTestId('sheet-handle').props.onAccessibilityTap());
     expect(onIndexChange).toHaveBeenLastCalledWith(1);
   });
 });

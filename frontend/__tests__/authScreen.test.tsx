@@ -81,7 +81,7 @@ describe('AuthScreen', () => {
     await fireEvent.press(screen.getByRole('tab', { name: 'Daftar' }));
     expect(screen.getByRole('tab', { name: 'Daftar' })).toBeSelected();
     expect(screen.getByTestId('register-name')).toBeOnTheScreen();
-    expect(screen.getByText('Buat akun StepSafe')).toBeOnTheScreen();
+    expect(screen.getByText('Daftar akun StepSafe')).toBeOnTheScreen();
     // Form lama dilepas setelah animasi crossfade selesai.
     await waitFor(() => expect(screen.queryByTestId('login-email', { includeHiddenElements: true })).not.toBeOnTheScreen());
 
