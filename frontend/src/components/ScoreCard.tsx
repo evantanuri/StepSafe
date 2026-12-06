@@ -1,5 +1,7 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { COLORS, RADIUS } from '../theme/colors';
+import { Ionicons } from '@expo/vector-icons';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { BORDER, COLORS, RADIUS, SPACING } from '../theme/colors';
 import type { EnvironmentalConditions } from '../types/api';
 import { formatRadius } from '../utils/format';
 import { summarizeScore } from '../utils/walkability';
@@ -34,6 +36,8 @@ export default function ScoreCard({
 }: ScoreCardProps) {
   const summary = summarizeScore(score, verifiedReportCount, label);
   const color = summary.hasEnoughData ? scoreColor(score) : COLORS.muted;
+  // Di samping skor hanya label (misalnya "Cukup"); penjelasan dibuka lewat tombol panah.
+  const [detailOpen, setDetailOpen] = useState(false);
 
   return (
     <Card title={title} subtitle={`Radius ${formatRadius(radius)} dari titik area`}>
@@ -51,8 +55,21 @@ export default function ScoreCard({
           <Text style={[styles.score, { color }]}>{summary.scoreText}</Text>
           {summary.hasEnoughData ? <Text style={styles.scoreMax}>/100</Text> : null}
         </View>
-        <View style={styles.text}>
-          <Text style={[styles.headline, { color }]}>{summary.headline}</Text>
+        <Text style={[styles.headline, { color }]}>{summary.headline}</Text>
+        <Pressable
+          onPress={() => setDetailOpen((prev) => !prev)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: detailOpen }}
+          accessibilityLabel={detailOpen ? 'Sembunyikan penjelasan skor' : 'Tampilkan penjelasan skor'}
+          hitSlop={8}
+          style={[styles.toggle, detailOpen && styles.toggleOpen]}
+          testID="score-detail-toggle"
+        >
+          <Ionicons name={detailOpen ? 'chevron-up' : 'chevron-down'} size={20} color={COLORS.ink} />
+        </Pressable>
+      </View>
+      {detailOpen ? (
+        <View style={styles.detailBox} testID="score-detail">
           <Text style={styles.detail}>{summary.detail}</Text>
           {summary.hasEnoughData && disabilityBarrierCount !== undefined ? (
             <Text style={styles.detail}>
@@ -60,7 +77,7 @@ export default function ScoreCard({
             </Text>
           ) : null}
         </View>
-      </View>
+      ) : null}
       {environment ? <EnvironmentInfo environment={environment} /> : null}
     </Card>
   );
@@ -79,7 +96,26 @@ const styles = StyleSheet.create({
   },
   score: { fontSize: 26, fontFamily: FONT.extrabold },
   scoreMax: { fontSize: 11, fontFamily: FONT.regular, color: COLORS.muted, marginTop: -2 },
-  text: { flex: 1, gap: 2 },
-  headline: { fontSize: 18, fontFamily: FONT.extrabold },
-  detail: { fontSize: 13, fontFamily: FONT.regular, color: COLORS.muted, lineHeight: 18 },
+  headline: { flex: 1, fontSize: 20, lineHeight: 26, fontFamily: FONT.extrabold },
+  toggle: {
+    width: 36,
+    height: 36,
+    borderRadius: RADIUS.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: BORDER,
+    borderColor: COLORS.ink,
+    backgroundColor: COLORS.card,
+  },
+  toggleOpen: { backgroundColor: COLORS.primary },
+  detailBox: {
+    marginTop: SPACING.md,
+    padding: SPACING.md,
+    gap: 4,
+    borderRadius: RADIUS.md,
+    borderWidth: 1.5,
+    borderColor: COLORS.ink,
+    backgroundColor: COLORS.surfaceMuted,
+  },
+  detail: { fontSize: 14, fontFamily: FONT.regular, color: COLORS.text, lineHeight: 20 },
 });

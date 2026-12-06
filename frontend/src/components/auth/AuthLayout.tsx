@@ -41,12 +41,12 @@ export const AUTH_TRANSITION_MS = 350;
 
 const COPY: Record<AuthTab, { headline: string; subtitle: string }> = {
   Masuk: {
-    headline: 'Jalan kaki lebih aman, mulai dari trotoar.',
-    subtitle: 'Cek kondisi trotoar dan laporkan hambatan di sekitarmu.',
+    headline: 'Masuk ke StepSafe',
+    subtitle: 'Trotoar yang terpetakan, langkah yang lebih tenang.',
   },
   Daftar: {
-    headline: 'Buat akun StepSafe',
-    subtitle: 'Akun dipakai untuk mengirim laporan dan memvalidasi laporan pengguna lain.',
+    headline: 'Daftar akun StepSafe',
+    subtitle: 'Satu laporanmu, langkah aman bagi banyak orang.',
   },
 };
 
