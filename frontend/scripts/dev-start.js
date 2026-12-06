@@ -9,7 +9,7 @@
 // Pemakaian: npm run dev            (argumen lain diteruskan ke expo start)
 //            npm run dev -- --dry-run  (hanya deteksi IP dan tulis file env)
 // Paksa IP tertentu: STEPSAFE_LAN_IP=192.168.1.10 npm run dev
-const { spawn } = require('child_process');
+const { spawn, spawnSync } = require('child_process');
 const fs = require('fs');
 const net = require('net');
 const os = require('os');
@@ -62,7 +62,30 @@ fs.writeFileSync(
 console.log(`IP laptop (${lan.name}): ${lan.address}`);
 console.log(`API untuk aplikasi    : ${apiUrl}`);
 console.log(`Cek dari browser HP   : http://${lan.address}:8081/status dan ${apiUrl}/health`);
-console.log('Pastikan firewall laptop membuka port 8081 dan 8088 untuk jaringan ini.\n');
+
+// Fedora (firewalld) memasukkan setiap jaringan ke sebuah zone. Port yang dibuka tanpa
+// --permanent hilang setelah reboot atau reload, dan jaringan baru bisa masuk zone lain.
+// Akibatnya HP tidak bisa menjangkau laptop dan Expo Go hanya memuat tanpa akhir.
+function checkFirewall(iface) {
+  const run = (args) => spawnSync('firewall-cmd', args, { encoding: 'utf8' });
+  const state = run(['--state']);
+  if (state.error || state.status !== 0) return; // firewalld tidak dipakai di sistem ini
+  const zone = run([`--get-zone-of-interface=${iface}`]).stdout.trim() || run(['--get-default-zone']).stdout.trim();
+  const closed = ['8081/tcp', `${API_PORT}/tcp`].filter(
+    (port) => run([`--zone=${zone}`, `--query-port=${port}`]).status !== 0,
+  );
+  if (closed.length === 0) {
+    console.log(`Firewall (zone ${zone}): port 8081 dan ${API_PORT} terbuka.\n`);
+    return;
+  }
+  const flags = closed.map((port) => `--add-port=${port}`).join(' ');
+  console.warn(`PERINGATAN: firewall zone "${zone}" menutup port ${closed.join(', ')}.`);
+  console.warn('HP tidak akan bisa memuat aplikasi (Expo Go berputar terus). Buka sekali secara permanen:');
+  console.warn(`  sudo firewall-cmd --permanent --zone=${zone} ${flags} && sudo firewall-cmd --reload\n`);
+}
+
+if (lan.name !== 'STEPSAFE_LAN_IP') checkFirewall(lan.name);
+else console.log('Pastikan firewall laptop membuka port 8081 dan 8088 untuk jaringan ini.\n');
 
 const args = process.argv.slice(2);
 if (args.includes('--dry-run')) process.exit(0);

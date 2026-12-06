@@ -45,11 +45,13 @@ npm run dev
 IP laptop (terutama di hotspot HP) bisa berubah.
 
 Pindai QR code dengan Expo Go. HP dan laptop harus berada di jaringan yang sama, dan firewall
-laptop harus mengizinkan port 8081 (Metro) dan 8088 (backend). Contoh untuk firewalld, berlaku
-sampai restart:
+laptop harus mengizinkan port 8081 (Metro) dan 8088 (backend). `npm run dev` memeriksa firewalld
+dan memberi peringatan jika port tertutup. Buka sekali secara permanen (tanpa `--permanent`, port
+tertutup lagi setelah reboot atau reload):
 
 ```bash
-sudo firewall-cmd --zone=public --add-port=8081/tcp --add-port=8088/tcp
+sudo firewall-cmd --permanent --zone=public --add-port=8081/tcp --add-port=8088/tcp
+sudo firewall-cmd --reload
 ```
 
 Jika loading di Expo Go tidak selesai, buka `http://<IP-laptop>:8081/status` dari browser HP.
