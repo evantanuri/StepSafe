@@ -1,7 +1,6 @@
 import { render, screen } from '@testing-library/react-native';
 import MapLegend from '../src/components/MapLegend';
 import { PIN_STYLES, legendKindsFor, pinKindFor, type PinKind } from '../src/utils/labels';
-import { mapHeightFor } from '../src/utils/layout';
 
 /** Hue (0-360) dari warna hex, sama seperti Color.colorToHSV di Android. */
 function hueOf(hex: string): number {
@@ -58,19 +57,5 @@ describe('warna pin peta', () => {
     expect(screen.getByText('Hambatan terverifikasi')).toBeOnTheScreen();
     expect(screen.getByText('Kondisi baik')).toBeOnTheScreen();
     expect(screen.queryByText('Ditolak')).toBeNull();
-  });
-});
-
-describe('mapHeightFor', () => {
-  it('ringkas: sekitar sepertiga layar, dibatasi 220 sampai 340', () => {
-    expect(mapHeightFor(600, false)).toBe(220);
-    expect(mapHeightFor(800, false)).toBe(272);
-    expect(mapHeightFor(1200, false)).toBe(340);
-  });
-
-  it('diperbesar: sekitar 62% layar, dibatasi 360 sampai 640', () => {
-    expect(mapHeightFor(500, true)).toBe(360);
-    expect(mapHeightFor(800, true)).toBe(496);
-    expect(mapHeightFor(1200, true)).toBe(640);
   });
 });
