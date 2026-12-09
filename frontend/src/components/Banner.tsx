@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { BORDER, COLORS, RADIUS, SPACING, hardShadow } from '../theme/colors';
+import { BORDER, COLORS, RADIUS, SPACING } from '../theme/colors';
 import type { IconName } from '../utils/labels';
 import { FONT } from '../theme/typography';
 
@@ -56,7 +56,6 @@ const styles = StyleSheet.create({
     borderWidth: BORDER,
     borderColor: COLORS.ink,
     marginBottom: SPACING.md,
-    ...hardShadow(2),
   },
   text: { flex: 1, color: COLORS.ink, fontSize: 14, fontFamily: FONT.regular, lineHeight: 20 },
   action: { minHeight: 32, justifyContent: 'center' },

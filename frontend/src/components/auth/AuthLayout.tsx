@@ -249,7 +249,6 @@ export default function AuthLayout({ initialTab = 'Masuk', renderForm }: AuthLay
             </Animated.View>
           </View>
 
-          <Text style={styles.note}>Gunakan data uji, bukan data pribadi.</Text>
         </ScrollView>
       </KeyboardAvoidingView>
       <SplashReplay visible={splashVisible} onDone={hideSplash} />
@@ -329,13 +328,4 @@ const styles = StyleSheet.create({
   },
   segmentText: { fontSize: 16, fontFamily: FONT.bold, color: COLORS.muted },
   segmentTextActive: { fontFamily: FONT.extrabold, color: COLORS.ink },
-  note: {
-    marginTop: SPACING.lg,
-    marginHorizontal: 20,
-    textAlign: 'center',
-    fontSize: 12,
-    lineHeight: 16,
-    fontFamily: FONT.medium,
-    color: COLORS.onDark,
-  },
 });
