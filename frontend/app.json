@@ -1,0 +1,50 @@
+{
+  "expo": {
+    "name": "StepSafe",
+    "slug": "stepsafe",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.stepsafe.k01"
+    },
+    "android": {
+      "package": "com.stepsafe.k01",
+      "adaptiveIcon": {
+        "backgroundColor": "#13233A",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#13233A",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 220
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "StepSafe memakai lokasimu untuk menampilkan kondisi trotoar di sekitar dan mengisi titik laporan."
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "c7159cc8-ee86-429b-8e03-7570f5b89bdf"
+      }
+    },
+    "owner": "astebern"
+  }
+}
