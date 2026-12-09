@@ -29,14 +29,21 @@ const tripPlanSchema = z.object({
   radius: z.number().int().min(50).max(5000).default(500),
 });
 
+const destinationsQuerySchema = z.object({
+  lat: z.coerce.number().min(-90).max(90).optional(),
+  lng: z.coerce.number().min(-180).max(180).optional(),
+  radius: z.coerce.number().int().min(100).max(50000).optional(),
+  accessibleOnly: z
+    .enum(["true", "false"])
+    .optional()
+    .transform((v) => v === "true"),
+  perPage: z.coerce.number().int().min(1).max(100).default(30),
+});
+
 router.get("/destinations", async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const accessibleOnly = req.query.accessibleOnly === "true";
-    const perPage = req.query.perPage ? Number(req.query.perPage) : 20;
-    const result = await listAccessibleDestinations({
-      accessibleOnly,
-      perPage: Number.isFinite(perPage) ? Math.min(Math.max(perPage, 1), 100) : 20,
-    });
+    const query = destinationsQuerySchema.parse(req.query);
+    const result = await listAccessibleDestinations(query);
     res.json(result);
   } catch (err) {
     next(err);

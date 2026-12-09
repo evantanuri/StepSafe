@@ -23,15 +23,27 @@ paths:
 
   /destinations:
     get:
-      summary: Daftar destinasi kuliner dari CuliNear (dengan cache 15 menit & fallback)
+      summary: Daftar destinasi kuliner sekitar area dari CuliNear (dengan jarak & cache 15 menit)
       parameters:
+        - name: lat
+          in: query
+          schema: { type: number }
+          description: Latitude pusat pencarian untuk menghitung jarak (distance_m) dan filter radius
+        - name: lng
+          in: query
+          schema: { type: number }
+          description: Longitude pusat pencarian
+        - name: radius
+          in: query
+          schema: { type: integer, minimum: 100, maximum: 50000 }
+          description: Radius pencarian opsional dalam meter (misal 5000)
         - name: accessibleOnly
           in: query
           schema: { type: boolean, default: false }
           description: Jika true, hanya mengambil tempat dengan fasilitas ramp atau akses kursi roda
         - name: perPage
           in: query
-          schema: { type: integer, default: 20, minimum: 1, maximum: 100 }
+          schema: { type: integer, default: 30, minimum: 1, maximum: 100 }
       responses:
         '200':
           description: Daftar destinasi kuliner beserta status sumber data

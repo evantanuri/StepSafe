@@ -80,21 +80,37 @@ function buildAdvisory(
   return parts.join(" ");
 }
 
+const EARTH_RADIUS_M = 6_371_000;
+
+function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return Math.round(2 * EARTH_RADIUS_M * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+
 export async function listAccessibleDestinations(options?: {
+  lat?: number;
+  lng?: number;
+  radius?: number;
   accessibleOnly?: boolean;
   perPage?: number;
 }) {
   const filter = options?.accessibleOnly
     ? "fasilitas_khusus?~'ramp' || fasilitas_khusus?~'akses_kursi_roda'"
     : undefined;
-  const spotsRes = await fetchCuliNearSpots({ filter, perPage: options?.perPage ?? 20 });
+  const spotsRes = await fetchCuliNearSpots({ filter, perPage: options?.perPage ?? 30 });
 
-  return {
-    status: spotsRes.state,
-    savedAt: spotsRes.savedAt,
-    error: spotsRes.error,
-    count: spotsRes.data?.length ?? 0,
-    destinations: (spotsRes.data ?? []).map((spot) => ({
+  let destinations = (spotsRes.data ?? []).map((spot) => {
+    const distance_m =
+      options?.lat !== undefined && options?.lng !== undefined
+        ? haversineMeters(options.lat, options.lng, spot.lat, spot.lng)
+        : null;
+
+    return {
       id: spot.id,
       name: spot.nama,
       type: "kuliner",
@@ -103,12 +119,30 @@ export async function listAccessibleDestinations(options?: {
       address: spot.alamat || spot.kota,
       latitude: spot.lat,
       longitude: spot.lng,
+      distance_m,
       open_hours:
         spot.jam_buka && spot.jam_tutup ? `${spot.jam_buka}-${spot.jam_tutup}` : null,
       accessibility_facilities: spot.fasilitas_khusus ?? [],
       general_facilities: spot.fasilitas_umum ?? [],
       description: spot.cerita ?? "",
-    })),
+    };
+  });
+
+  if (options?.lat !== undefined && options?.lng !== undefined) {
+    if (options.radius !== undefined) {
+      destinations = destinations.filter(
+        (d) => d.distance_m !== null && d.distance_m <= options.radius!
+      );
+    }
+    destinations.sort((a, b) => (a.distance_m ?? 0) - (b.distance_m ?? 0));
+  }
+
+  return {
+    status: spotsRes.state,
+    savedAt: spotsRes.savedAt,
+    error: spotsRes.error,
+    count: destinations.length,
+    destinations,
     attribution: "Data kuliner: CuliNear (K02 The Deadliners)",
   };
 }
