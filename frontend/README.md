@@ -2,8 +2,8 @@
 
 Aplikasi React Native (Expo, TypeScript) untuk StepSafe, Kelompok StepSafe K01.
 Pengguna dapat melihat kondisi trotoar dan Walkability Index di suatu area, melaporkan
-hambatan, memvalidasi laporan pengguna lain, dan memeriksa kondisi jalan kaki di sekitar
-tujuan dari kelompok mitra.
+hambatan, memvalidasi laporan pengguna lain, serta mencari tempat makan ramah akses dari kelompok mitra
+lengkap dengan jam berangkat dan kondisi trotoar di sekitarnya.
 
 - Pengembang: Satria Guna Darma (18224011), Anggota B
 - Backend: `../backend` (Evan Nathanael Tanuri, Anggota A), kontrak resmi `../backend/openapi.yaml`
@@ -14,19 +14,20 @@ tujuan dari kelompok mitra.
 | Layar | Navigasi | Endpoint |
 | --- | --- | --- |
 | Masuk dan Daftar (satu layar, pengalih beranimasi) | Stack Auth | `POST /auth/login`, `POST /auth/register` |
-| Peta Walkability | Tab Peta | `GET /walkability`, `GET /reports` |
-| Ringkasan Area | Tab Ringkasan | `GET /insights` |
+| Peta Walkability: peta, titik, radius, skor | Tab Peta | `GET /walkability`, `GET /reports` |
+| Cari Lokasi | Stack | API publik Nominatim (OpenStreetMap) |
+| Ringkasan Area: penjelasan skor, statistik, isu, daftar laporan | Tab Ringkasan | `GET /walkability`, `GET /insights`, `GET /reports` |
 | Laporkan Kondisi (form dengan validasi) | Tab Lapor (tombol tengah) | `POST /reports` |
-| Tujuan Mitra (faskes dan wisata) | Tab Tujuan | API kelompok mitra (lihat bagian Integrasi) |
+| Tujuan Mitra: cari, filter fasilitas dan jarak | Tab Tujuan | Layanan integrasi `GET /destinations` (CuliNear) |
 | Profil dan reputasi | Tab Profil | `GET /auth/me`, `GET /health` |
 | Detail Laporan dan validasi silang | Stack | `GET /reports/{id}`, `POST /reports/{id}/validate` |
-| Kondisi Sekitar Tujuan | Stack | `GET /walkability`, `GET /reports` |
+| Detail Tujuan: jam berangkat, kondisi trotoar, ulasan | Stack | Layanan integrasi `POST /trip-plan` (BerangkatPas, CuliNear), `GET /walkability`, `GET /insights` |
 
 Penanganan kondisi:
 
 - Loading, error dengan tombol coba lagi, dan data kosong di setiap layar data.
 - Data terakhir disimpan (AsyncStorage) dan ditampilkan beserta waktunya saat server tidak terjangkau.
-- Satu API mitra yang mati tidak menghapus data mitra lain. Ada timeout 6 detik, fallback cache, dan pesan jelas.
+- Satu mitra yang mati tidak menghapus data mitra lain. Timeout 10 detik (daftar) dan 12 detik (rencana), salinan per sumber, dan pesan jelas.
 - JWT disimpan di SecureStore. Saat token ditolak (401), pengguna diarahkan login ulang dan draf laporan tetap tersimpan.
 - Area tanpa laporan terverifikasi ditampilkan sebagai "Data belum cukup", bukan skor 100.
 - Tombol validasi mengikuti aturan backend: pelapor tidak bisa memvalidasi laporannya sendiri, satu akun satu kali per laporan, dan tombol hanya muncul pada status yang relevan.
@@ -95,7 +96,9 @@ Cakupan test:
 - Validasi form dan payload yang sesuai kontrak.
 - Aturan domain: tombol validasi, "Data belum cukup", dan format data.
 - `ApiService`: header JWT, pemetaan error, 401, 429, 530, jaringan putus, dan timeout.
-- `PartnerService`: cache fallback, timeout, satu mitra mati, dan mode uji.
+- `IntegrationService`: pemetaan respons, status per sumber, salinan tersimpan, timeout, mode uji, dan data contoh.
+- Filter, pencarian, dan validasi jam tiba di tab Tujuan.
+- Layar Tujuan dan Detail Tujuan saat mitra mati.
 - Komponen layar Login dan kartu skor.
 - Uji live alur laporan, validasi silang, dan agregasi skor.
 
@@ -130,8 +133,6 @@ Tidak ada API key maupun billing, sehingga peta tampil sama di Expo Go dan APK.
   Google Cloud tidak dapat dibuat.
 
 ## Tampilan (neo-brutalist)
-
-Tampilan mengikuti desain Figma "StepSafe UI Mobile" (halaman Screens dan Design System).
 
 - Token warna ada di `src/theme/colors.ts`: amber logo `#F5A30F` untuk aksi utama, tinta
   `#111111` untuk garis dan teks, latar krem `#FFF6E5`, navy `#13233A` untuk splash dan Login.
@@ -171,15 +172,37 @@ berkas, `src/components/brand/logoGeometry.ts`, dan sama dengan frame "01 Splash
 
 ## Integrasi kelompok mitra
 
-Status: kontrak API dua kelompok mitra (faskes dan wisata) belum disepakati. Tab Tujuan masih
-memakai data contoh yang diberi label jelas.
+Aplikasi tidak memanggil API mitra secara langsung. Semua panggilan lewat layanan integrasi
+Tugas 3 (`../integration`, milik Anggota A) yang menyimpan API key mitra di sisi server:
 
-Setelah kontrak tersedia, ganti entri `PARTNER_SOURCES` di `src/services/PartnerService.ts`
-dengan `createHttpSource({...})`. Fungsi `mapItem` menerjemahkan format mitra ke model StepSafe.
-Layar tidak perlu diubah.
+| Mitra | Dipakai untuk | Endpoint layanan integrasi |
+| --- | --- | --- |
+| CuliNear (K02 The Deadliners) | Daftar tempat makan, fasilitas, ulasan pengguna disabilitas | `GET /destinations`, `POST /trip-plan` |
+| BerangkatPas (K02) | Rekomendasi jam berangkat (rute OSRM, cuaca Open-Meteo) | `POST /trip-plan` |
 
-API key mitra tidak boleh disimpan di aplikasi. Panggilan yang membutuhkan key sebaiknya
-melalui layanan integrasi milik tim (Tugas 3).
+URL layanan integrasi diatur lewat `EXPO_PUBLIC_INTEGRATION_URL` (HTTPS, berakhiran `/api`).
+Jika kosong, tab Tujuan memakai data contoh (`src/mocks/integrationFixtures.ts`) dengan banner
+"Data contoh". Data contoh berbentuk sama dengan respons asli sehingga melewati pemeta yang sama.
+
+Daftar tempat diambil sekali (`perPage=100`); pencarian, filter fasilitas, dan jarak dihitung di
+perangkat agar CuliNear tidak dipanggil setiap kali pengguna mengetik.
+
+Status tiap sumber (`live`, `cached`, `stale_cache`, `unavailable`) dari layanan integrasi
+ditampilkan sebagai: tanpa penanda (data segar), "Tersimpan" beserta waktunya, atau
+"Tidak tersedia" dengan tombol coba lagi. Salinan di perangkat hanya ditulis dari data segar.
+
+## API publik di aplikasi
+
+| API | Dipakai untuk | Catatan |
+| --- | --- | --- |
+| Tile OpenStreetMap | Peta | Atribusi tampil di peta. |
+| Nominatim (OpenStreetMap) | Cari lokasi untuk titik area | Tanpa API key. |
+
+Nominatim dipakai sesuai [kebijakan penggunaannya](https://operations.osmfoundation.org/policies/nominatim/):
+pencarian hanya saat tombol Cari ditekan (tanpa autocomplete), jeda minimal 1,1 detik antarpermintaan,
+header User-Agent dan Referer menyebut StepSafe, hasil di-cache per kata kunci, dan atribusi tampil di
+layar pencarian. Kebijakan juga meminta layanan bisa dialihkan tanpa update aplikasi; caranya,
+arahkan `EXPO_PUBLIC_GEOCODER_URL` ke proksi milik tim (misalnya layanan integrasi).
 
 ## Struktur folder
 
@@ -191,7 +214,7 @@ src/
   hooks/        useForm, useCurrentLocation, useRemoteData
   navigation/   Stack + tab (React Navigation)
   screens/      Layar aplikasi
-  services/     ApiService, PartnerService, cache, draf laporan
+  services/     ApiService, IntegrationService, cache, draf laporan
   types/        Tipe data sesuai openapi.yaml
   utils/        Validasi, label, aturan validasi, format, geo
 __tests__/      Test Jest (live/ untuk uji integrasi)
