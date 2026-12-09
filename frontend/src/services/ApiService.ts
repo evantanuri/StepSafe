@@ -18,7 +18,7 @@ import type {
 import { codeFromHttpStatus, messageForCode } from './errorMessages';
 
 // Satu pintu untuk semua panggilan ke microservice StepSafe di STB.
-// Pemanggilan API kelompok mitra ada di PartnerService.ts.
+// Pemanggilan API kelompok mitra lewat layanan integrasi ada di IntegrationService.ts.
 
 export class ApiError extends Error {
   /** HTTP status; 0 untuk gangguan jaringan atau timeout. */

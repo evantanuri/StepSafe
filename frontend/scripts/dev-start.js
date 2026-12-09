@@ -54,13 +54,27 @@ if (!lan) {
 }
 
 const apiUrl = `http://${lan.address}:${API_PORT}/api`;
+const envFile = path.join(projectRoot, '.env.development.local');
+
+// URL layanan integrasi tidak ditebak dari IP. Pakai nilai dari shell, atau pertahankan
+// baris yang sudah ada di file agar tidak terhapus setiap kali npm run dev dijalankan.
+function integrationUrl() {
+  if (process.env.EXPO_PUBLIC_INTEGRATION_URL) return process.env.EXPO_PUBLIC_INTEGRATION_URL;
+  if (!fs.existsSync(envFile)) return '';
+  const match = /^EXPO_PUBLIC_INTEGRATION_URL=(.*)$/m.exec(fs.readFileSync(envFile, 'utf8'));
+  return match ? match[1].trim() : '';
+}
+
+const integration = integrationUrl();
 fs.writeFileSync(
-  path.join(projectRoot, '.env.development.local'),
-  `# Dibuat otomatis oleh scripts/dev-start.js. Lokal saja, tidak di-commit.\nEXPO_PUBLIC_API_URL=${apiUrl}\n`,
+  envFile,
+  `# Dibuat otomatis oleh scripts/dev-start.js. Lokal saja, tidak di-commit.\nEXPO_PUBLIC_API_URL=${apiUrl}\n` +
+    (integration ? `EXPO_PUBLIC_INTEGRATION_URL=${integration}\n` : ''),
 );
 
 console.log(`IP laptop (${lan.name}): ${lan.address}`);
 console.log(`API untuk aplikasi    : ${apiUrl}`);
+console.log(`Layanan integrasi    : ${integration || 'belum diatur, tab Tujuan memakai data contoh'}`);
 console.log(`Cek dari browser HP   : http://${lan.address}:8081/status dan ${apiUrl}/health`);
 
 // Fedora (firewalld) memasukkan setiap jaringan ke sebuah zone. Port yang dibuka tanpa
