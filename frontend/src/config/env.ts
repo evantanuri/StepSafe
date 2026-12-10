@@ -16,7 +16,19 @@ export const API_BASE_URL = normalizeBaseUrl(
 export const IS_PRODUCTION_API = API_BASE_URL === PRODUCTION_API_URL;
 
 export const REQUEST_TIMEOUT_MS = 10_000;
-export const PARTNER_TIMEOUT_MS = 6_000;
+
+// Layanan integrasi Tugas 3 (milik Anggota A, berjalan di luar STB) memanggil
+// CuliNear dan BerangkatPas dengan API key di sisi server. Aplikasi hanya
+// memanggil layanan integrasi, jadi tidak ada key mitra di APK.
+// Kosong berarti layanan integrasi belum tersedia: aplikasi memakai data contoh.
+export const INTEGRATION_BASE_URL = normalizeBaseUrl(process.env.EXPO_PUBLIC_INTEGRATION_URL || '');
+export const IS_INTEGRATION_DEMO = INTEGRATION_BASE_URL === '';
+
+// Layanan integrasi menunggu tiap mitra paling lama 8 detik sebelum menjawab
+// dengan status "unavailable", jadi batas di aplikasi harus lebih panjang.
+export const DESTINATIONS_TIMEOUT_MS = 10_000;
+export const TRIP_PLAN_TIMEOUT_MS = 12_000;
+export const DESTINATIONS_PER_PAGE = 100;
 
 // Titik awal saat izin lokasi ditolak: area seed backend di sekitar ITB Ganesha.
 export const DEFAULT_CENTER = {
@@ -33,6 +45,17 @@ export const OSM_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 export const OSM_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 export const MAP_PAGE_ORIGIN = 'https://stepsafe.stei.fun/';
+
+// Pencarian lokasi memakai Nominatim (OpenStreetMap), tanpa API key.
+// Kebijakan: https://operations.osmfoundation.org/policies/nominatim/
+// Wajib: maksimal 1 permintaan per detik, tanpa autocomplete, identitas aplikasi pada
+// header, cache hasil, dan atribusi. URL dapat diarahkan ke proksi milik tim
+// (misalnya layanan integrasi) lewat EXPO_PUBLIC_GEOCODER_URL.
+export const GEOCODER_BASE_URL = normalizeBaseUrl(
+  process.env.EXPO_PUBLIC_GEOCODER_URL || 'https://nominatim.openstreetmap.org',
+);
+export const GEOCODER_TIMEOUT_MS = 8_000;
+export const GEOCODER_MIN_INTERVAL_MS = 1_100;
 
 export const DEFAULT_RADIUS_M = 500;
 export const RADIUS_OPTIONS = [250, 500, 1000, 2000] as const;

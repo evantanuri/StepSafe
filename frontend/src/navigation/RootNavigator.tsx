@@ -5,6 +5,7 @@ import BrandSplash from '../components/brand/BrandSplash';
 import { HOP_CYCLE_MS } from '../components/brand/logoGeometry';
 import { useMinimumDuration } from '../hooks/useMinimumDuration';
 import DestinationDetailScreen from '../screens/DestinationDetailScreen';
+import LocationSearchScreen from '../screens/LocationSearchScreen';
 import DestinationsScreen from '../screens/DestinationsScreen';
 import InsightScreen from '../screens/InsightScreen';
 import AuthScreen from '../screens/AuthScreen';
@@ -76,8 +77,9 @@ export default function RootNavigator() {
       <AppStack.Screen
         name="DestinationDetail"
         component={DestinationDetailScreen}
-        options={{ title: 'Kondisi Sekitar Tujuan' }}
+        options={{ title: 'Detail Tujuan' }}
       />
+      <AppStack.Screen name="LocationSearch" component={LocationSearchScreen} options={{ title: 'Cari Lokasi' }} />
     </AppStack.Navigator>
   );
 }

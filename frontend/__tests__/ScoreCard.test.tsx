@@ -33,6 +33,7 @@ describe('ScoreCard', () => {
 
     expect(screen.getByText('56')).toBeOnTheScreen();
     expect(screen.getByText('Cukup')).toBeOnTheScreen();
+    expect(screen.getByText('Radius 500 m')).toBeOnTheScreen();
     // Penjelasan tersembunyi sampai tombol panah ditekan.
     expect(screen.queryByText('1 hambatan disabilitas (penalti 1,5 kali).')).toBeNull();
     await fireEvent.press(screen.getByTestId('score-detail-toggle'));
@@ -50,5 +51,25 @@ describe('ScoreCard', () => {
         'Data cuaca dan kualitas udara tidak tersedia saat ini. Kondisi trotoar tetap dapat dibaca.',
       ),
     ).toBeOnTheScreen();
+  });
+
+  it('di tab Peta, tombol panah membuka Ringkasan tanpa membuka penjelasan di kartu', async () => {
+    const onOpenDetail = jest.fn();
+    await render(
+      <ScoreCard score={56} label="Cukup" verifiedReportCount={2} radius={500} detail="link" onOpenDetail={onOpenDetail} />,
+    );
+    expect(screen.queryByTestId('score-detail-toggle')).toBeNull();
+    await fireEvent.press(screen.getByLabelText('Buka ringkasan area'));
+    expect(onOpenDetail).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('score-detail')).toBeNull();
+  });
+
+  it('di tab Ringkasan, penjelasan skor langsung tampil', async () => {
+    await render(
+      <ScoreCard score={56} label="Cukup" verifiedReportCount={2} disabilityBarrierCount={1} radius={500} detail="inline" />,
+    );
+    expect(screen.getByTestId('score-detail')).toBeOnTheScreen();
+    expect(screen.getByText('1 hambatan disabilitas (penalti 1,5 kali).')).toBeOnTheScreen();
+    expect(screen.queryByTestId('score-detail-toggle')).toBeNull();
   });
 });

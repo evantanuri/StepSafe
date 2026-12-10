@@ -1,0 +1,96 @@
+openapi: 3.0.3
+info:
+  title: StepSafe Integration Service (Tugas 3)
+  version: 1.0.0
+  description: >
+    Layanan integrasi Tugas 3 (berjalan di luar STB) yang menggabungkan
+    Core Service StepSafe dengan dua layanan kelompok mitra: BerangkatPas
+    (rekomendasi jam berangkat adaptif) dan CuliNear (katalog kuliner ramah
+    keluarga dan disabilitas).
+servers:
+  - url: /api
+    description: Server Integrasi Aktif
+  - url: http://localhost:4000/api
+    description: Local Integration Server
+
+paths:
+  /health:
+    get:
+      summary: Cek status layanan integrasi dan konektivitas 3 upstream
+      responses:
+        '200':
+          description: Status layanan integrasi dan status masing-masing upstream
+
+  /destinations:
+    get:
+      summary: Daftar destinasi kuliner sekitar area dari CuliNear (dengan jarak & cache 15 menit)
+      parameters:
+        - name: lat
+          in: query
+          schema: { type: number }
+          description: Latitude pusat pencarian untuk menghitung jarak (distance_m) dan filter radius
+        - name: lng
+          in: query
+          schema: { type: number }
+          description: Longitude pusat pencarian
+        - name: radius
+          in: query
+          schema: { type: integer, minimum: 100, maximum: 50000 }
+          description: Radius pencarian opsional dalam meter (misal 5000)
+        - name: accessibleOnly
+          in: query
+          schema: { type: boolean, default: false }
+          description: Jika true, hanya mengambil tempat dengan fasilitas ramp atau akses kursi roda
+        - name: perPage
+          in: query
+          schema: { type: integer, default: 30, minimum: 1, maximum: 100 }
+      responses:
+        '200':
+          description: Daftar destinasi kuliner beserta status sumber data
+
+  /trip-plan:
+    post:
+      summary: Rencana perjalanan gabungan (StepSafe + BerangkatPas + CuliNear)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [origin, destination]
+              properties:
+                origin:
+                  type: object
+                  required: [lat, lng]
+                  properties:
+                    lat: { type: number, example: -6.8915 }
+                    lng: { type: number, example: 107.6107 }
+                    label: { type: string, example: Kampus ITB Ganesha }
+                destination:
+                  type: object
+                  required: [lat, lng]
+                  properties:
+                    lat: { type: number, example: -6.9175 }
+                    lng: { type: number, example: 107.6191 }
+                    label: { type: string, example: Warung Nasi Ibu Rasti }
+                tempat_id:
+                  type: string
+                  description: Opsional ID tempat dari CuliNear untuk menyertakan fasilitas & ulasan disabilitas
+                date:
+                  type: string
+                  example: '2026-12-10'
+                arrivalTime:
+                  type: string
+                  example: '12:00'
+                mode:
+                  type: string
+                  enum: [walk, motorcycle, car]
+                  default: walk
+                radius:
+                  type: integer
+                  default: 500
+      responses:
+        '200':
+          description: Rencana perjalanan gabungan lengkap dengan status per sumber (tahan gangguan)
+        '400':
+          description: Validasi input gagal

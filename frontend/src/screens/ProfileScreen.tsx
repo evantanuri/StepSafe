@@ -9,7 +9,7 @@ import ProfileAccountCard from '../components/ProfileAccountCard';
 import { API_BASE_URL } from '../config/env';
 import { useAuth } from '../context/AuthContext';
 import { ApiService, toApiError } from '../services/ApiService';
-import { isSimulatedPartnerOutage, setSimulatedPartnerOutage } from '../services/PartnerService';
+import { isSimulatedPartnerOutage, setSimulatedPartnerOutage } from '../services/IntegrationService';
 import { COLORS, SPACING } from '../theme/colors';
 import { formatDateTime } from '../utils/format';
 import { FONT } from '../theme/typography';
@@ -121,7 +121,6 @@ export default function ProfileScreen() {
       <Card title="Tentang aplikasi">
         <InfoRow label="Versi" value={Constants.expoConfig?.version ?? '-'} />
         <InfoRow label="Kelompok" value="StepSafe (K01)" />
-        <InfoRow label="Mata kuliah" value="II3140 PAWM · II3160 TST" />
       </Card>
 
       <AppButton title="Keluar" icon="log-out-outline" variant="danger" onPress={confirmLogout} />
