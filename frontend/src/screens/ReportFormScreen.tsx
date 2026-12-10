@@ -12,6 +12,8 @@ import {
   View,
 } from 'react-native';
 import AppButton from '../components/AppButton';
+import IconButton from '../components/IconButton';
+import SearchField from '../components/SearchField';
 import Banner from '../components/Banner';
 import Card from '../components/Card';
 import ChoiceChips from '../components/ChoiceChips';
@@ -29,6 +31,7 @@ import {
   loadReportDraft,
   saveReportDraft,
 } from '../services/reportDraft';
+import { setPlacePickHandler } from '../services/placePicker';
 import { COLORS, SPACING } from '../theme/colors';
 import { REPORT_CATEGORIES, type ReportCategory } from '../types/api';
 import { formatCoordinate } from '../utils/format';
@@ -53,11 +56,15 @@ const EMPTY_FORM: ReportFormValues = {
   description: '',
 };
 
-const CATEGORY_OPTIONS = REPORT_CATEGORIES.map((category) => ({
+const toCategoryOption = (category: ReportCategory) => ({
   value: category,
   label: CATEGORY_INFO[category].label,
   icon: CATEGORY_INFO[category].icon,
-}));
+});
+
+// "Kondisi baik" adalah laporan positif, jadi dipisah dari kategori hambatan.
+const PROBLEM_OPTIONS = REPORT_CATEGORIES.filter((category) => category !== 'good_condition').map(toCategoryOption);
+const GOOD_OPTIONS = [toCategoryOption('good_condition')];
 
 const SEVERITY_OPTIONS = [1, 2, 3, 4, 5].map((level) => ({
   value: level,
@@ -89,14 +96,26 @@ export default function ReportFormScreen() {
   // Saat titik dipindah dengan mengetuk peta, tampilan peta dibiarkan (tidak ditarik ke
   // titik baru dan zoom tidak direset). Diisi ulang null saat titik datang dari GPS atau kolom.
   const [frozenView, setFrozenView] = useState<MapViewSpec | null>(null);
+  // Nama tempat jika titik laporan dipilih lewat pencarian; dikosongkan saat titik diubah cara lain.
+  const [placeName, setPlaceName] = useState<string | null>(null);
 
   const applyCoords = useCallback(
-    (coords: Coordinates) => {
+    (coords: Coordinates, fromSearch: string | null = null) => {
       setField('latitude', formatCoordinate(coords.latitude));
       setField('longitude', formatCoordinate(coords.longitude));
+      setPlaceName(fromSearch);
     },
     [setField],
   );
+
+  const openPlaceSearch = () => {
+    setPlacePickHandler((place) => {
+      setFrozenView(null);
+      applyCoords({ latitude: place.latitude, longitude: place.longitude }, place.name);
+      setLocationNote('Titik diisi dari pencarian. Ketuk peta kecil untuk menyesuaikan posisi tepatnya.');
+    });
+    navigation.navigate('LocationSearch', { purpose: 'report' });
+  };
 
   const fillFromGps = useCallback(async () => {
     const coords = await locate();
@@ -266,26 +285,23 @@ export default function ReportFormScreen() {
           {locationMessage ? <Banner tone="warning" message={locationMessage} /> : null}
           {locationNote ? <Text style={styles.note}>{locationNote}</Text> : null}
           <View style={styles.row}>
-            <AppButton
-              title="Lokasi saya"
+            <SearchField
+              placeholder="Cari lokasi laporan"
+              value={placeName}
+              onPress={openPlaceSearch}
+              accessibilityHint="Isi titik laporan dari nama tempat atau jalan. Titik area di tab Peta tidak berubah."
+              testID="report-search"
+            />
+            <IconButton
               icon="locate-outline"
-              variant="outline"
-              compact
+              accessibilityLabel="Lokasi saya"
+              accessibilityHint="Isi titik laporan dari GPS"
               loading={locationStatus === 'locating'}
               onPress={() => {
                 setFrozenView(null);
                 void fillFromGps();
               }}
-            />
-            <AppButton
-              title="Titik area Peta"
-              icon="map-outline"
-              variant="ghost"
-              compact
-              onPress={() => {
-                setFrozenView(null);
-                fillFromArea();
-              }}
+              testID="report-locate"
             />
           </View>
           <View style={styles.coordRow}>
@@ -295,6 +311,7 @@ export default function ReportFormScreen() {
                 value={values.latitude}
                 onChangeText={(text) => {
                   setFrozenView(null);
+                  setPlaceName(null);
                   setField('latitude', text);
                 }}
                 error={errors.latitude}
@@ -309,6 +326,7 @@ export default function ReportFormScreen() {
                 value={values.longitude}
                 onChangeText={(text) => {
                   setFrozenView(null);
+                  setPlaceName(null);
                   setField('longitude', text);
                 }}
                 error={errors.longitude}
@@ -323,11 +341,20 @@ export default function ReportFormScreen() {
         <Card title="2. Kondisi trotoar">
           <Text style={styles.label}>Kategori</Text>
           <ChoiceChips
-            accessibilityLabel="Kategori kondisi trotoar"
-            options={CATEGORY_OPTIONS}
+            accessibilityLabel="Kategori hambatan trotoar"
+            options={PROBLEM_OPTIONS}
             selected={values.category}
             onSelect={selectCategory}
             testIDPrefix="category"
+          />
+          <Text style={styles.goodHint}>Tidak ada masalah?</Text>
+          <ChoiceChips
+            accessibilityLabel="Laporkan kondisi trotoar baik"
+            options={GOOD_OPTIONS}
+            selected={values.category}
+            onSelect={selectCategory}
+            testIDPrefix="category"
+            tone="success"
           />
           {errors.category ? <Text style={styles.error}>{errors.category}</Text> : null}
 
@@ -403,10 +430,11 @@ const styles = StyleSheet.create({
   content: { padding: SPACING.lg, paddingBottom: SPACING.xl * 2 },
   mapWrapper: { borderRadius: 12, overflow: 'hidden', marginBottom: SPACING.sm, borderWidth: 2, borderColor: COLORS.ink },
   miniMap: { height: 190, width: '100%' },
-  row: { flexDirection: 'row', gap: SPACING.sm, marginVertical: SPACING.sm },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: SPACING.sm },
   coordRow: { flexDirection: 'row', gap: SPACING.sm },
   coordField: { flex: 1 },
   label: { fontSize: 14, fontFamily: FONT.semibold, color: COLORS.text, marginBottom: 6 },
+  goodHint: { marginTop: SPACING.md, marginBottom: 6, fontSize: 13, fontFamily: FONT.medium, color: COLORS.muted },
   spaced: { marginTop: SPACING.md },
   note: { fontSize: 13, fontFamily: FONT.regular, color: COLORS.muted, lineHeight: 18, marginBottom: 4 },
   error: { fontSize: 13, fontFamily: FONT.regular, color: COLORS.danger, marginTop: 4 },

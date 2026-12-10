@@ -17,6 +17,14 @@ interface ScoreCardProps {
   label?: string;
   disabilityBarrierCount?: number;
   environment?: EnvironmentalConditions;
+  /**
+   * Cara menampilkan penjelasan skor:
+   * - "toggle" (bawaan): tombol panah membuka penjelasan di dalam kartu.
+   * - "inline": penjelasan selalu tampil (tab Ringkasan).
+   * - "link": tombol panah memanggil onOpenDetail (tab Peta ke Ringkasan).
+   */
+  detail?: 'toggle' | 'inline' | 'link';
+  onOpenDetail?: () => void;
 }
 
 function scoreColor(score: number): string {
@@ -33,6 +41,8 @@ export default function ScoreCard({
   label,
   disabilityBarrierCount,
   environment,
+  detail = 'toggle',
+  onOpenDetail,
 }: ScoreCardProps) {
   const summary = summarizeScore(score, verifiedReportCount, label);
   const color = summary.hasEnoughData ? scoreColor(score) : COLORS.muted;
@@ -40,7 +50,7 @@ export default function ScoreCard({
   const [detailOpen, setDetailOpen] = useState(false);
 
   return (
-    <Card title={title} subtitle={`Radius ${formatRadius(radius)} dari titik area`}>
+    <Card title={title}>
       <View
         style={styles.row}
         accessible
@@ -55,20 +65,37 @@ export default function ScoreCard({
           <Text style={[styles.score, { color }]}>{summary.scoreText}</Text>
           {summary.hasEnoughData ? <Text style={styles.scoreMax}>/100</Text> : null}
         </View>
-        <Text style={[styles.headline, { color }]}>{summary.headline}</Text>
-        <Pressable
-          onPress={() => setDetailOpen((prev) => !prev)}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: detailOpen }}
-          accessibilityLabel={detailOpen ? 'Sembunyikan penjelasan skor' : 'Tampilkan penjelasan skor'}
-          hitSlop={8}
-          style={[styles.toggle, detailOpen && styles.toggleOpen]}
-          testID="score-detail-toggle"
-        >
-          <Ionicons name={detailOpen ? 'chevron-up' : 'chevron-down'} size={20} color={COLORS.ink} />
-        </Pressable>
+        <View style={styles.headlineColumn}>
+          <Text style={[styles.headline, { color }]}>{summary.headline}</Text>
+          <Text style={styles.radius}>Radius {formatRadius(radius)}</Text>
+        </View>
+        {detail === 'toggle' ? (
+          <Pressable
+            onPress={() => setDetailOpen((prev) => !prev)}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: detailOpen }}
+            accessibilityLabel={detailOpen ? 'Sembunyikan penjelasan skor' : 'Tampilkan penjelasan skor'}
+            hitSlop={8}
+            style={[styles.toggle, detailOpen && styles.toggleOpen]}
+            testID="score-detail-toggle"
+          >
+            <Ionicons name={detailOpen ? 'chevron-up' : 'chevron-down'} size={20} color={COLORS.ink} />
+          </Pressable>
+        ) : null}
+        {detail === 'link' && onOpenDetail ? (
+          <Pressable
+            onPress={onOpenDetail}
+            accessibilityRole="button"
+            accessibilityLabel="Buka ringkasan area"
+            hitSlop={8}
+            style={({ pressed }) => [styles.toggle, pressed && styles.toggleOpen]}
+            testID="score-open-detail"
+          >
+            <Ionicons name="chevron-forward" size={20} color={COLORS.ink} />
+          </Pressable>
+        ) : null}
       </View>
-      {detailOpen ? (
+      {(detail === 'toggle' && detailOpen) || detail === 'inline' ? (
         <View style={styles.detailBox} testID="score-detail">
           <Text style={styles.detail}>{summary.detail}</Text>
           {summary.hasEnoughData && disabilityBarrierCount !== undefined ? (
@@ -96,7 +123,9 @@ const styles = StyleSheet.create({
   },
   score: { fontSize: 26, fontFamily: FONT.extrabold },
   scoreMax: { fontSize: 11, fontFamily: FONT.regular, color: COLORS.muted, marginTop: -2 },
-  headline: { flex: 1, fontSize: 20, lineHeight: 26, fontFamily: FONT.extrabold },
+  headlineColumn: { flex: 1 },
+  headline: { fontSize: 20, lineHeight: 26, fontFamily: FONT.extrabold },
+  radius: { fontSize: 13, lineHeight: 18, fontFamily: FONT.medium, color: COLORS.muted },
   toggle: {
     width: 36,
     height: 36,

@@ -1,24 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useMemo, useState } from 'react';
-import {
-  FlatList,
-  Pressable,
-  RefreshControl,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
-import AppButton from '../components/AppButton';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Banner from '../components/Banner';
-import BottomSheet from '../components/BottomSheet';
 import MapLegend from '../components/MapLegend';
 import OsmMap from '../components/OsmMap';
-import RadiusSelector from '../components/RadiusSelector';
-import ReportListItem from '../components/ReportListItem';
+import RadiusSlider from '../components/RadiusSlider';
+import IconButton from '../components/IconButton';
 import ScoreCard from '../components/ScoreCard';
-import { EmptyView, ErrorView, LoadingView } from '../components/StateViews';
+import SearchField from '../components/SearchField';
+import { ErrorView, LoadingView } from '../components/StateViews';
+import { RADIUS_OPTIONS } from '../config/env';
 import { useArea } from '../context/AreaContext';
 import { useCurrentLocation } from '../hooks/useCurrentLocation';
 import { useRemoteData } from '../hooks/useRemoteData';
@@ -27,35 +19,25 @@ import { ApiService, toApiError } from '../services/ApiService';
 import { areaCacheKey, fetchWithCache } from '../services/cache';
 import { BORDER, COLORS, SPACING, hardShadow } from '../theme/colors';
 import type { SidewalkReport, WalkabilityResponse } from '../types/api';
-import { formatDateTime } from '../utils/format';
-import { distanceMeters } from '../utils/geo';
+import { formatDateTime, formatRadius } from '../utils/format';
 import { CATEGORY_INFO, PIN_STYLES, STATUS_INFO, legendKindsFor, pinColorFor } from '../utils/labels';
-import { sheetSnapPoints } from '../utils/layout';
 import { isActiveReport } from '../utils/reportRules';
-import { FONT } from '../theme/typography';
 
 interface AreaData {
   walkability: WalkabilityResponse;
   reports: SidewalkReport[];
 }
 
+// Tab Peta hanya menjawab "di mana": peta, titik area, radius, dan angka indeks.
+// Penjelasan skor, statistik, dan daftar laporan ada di tab Ringkasan.
 export default function MapScreen() {
   const navigation = useNavigation<AppNavigation>();
-  const { center, radius, setCenter, setRadius, sourceLabel, resetToDefault } = useArea();
+  const { center, radius, source, setCenter, setRadius, sourceLabel, pointLabel } = useArea();
   const location = useCurrentLocation();
-  const [showAllStatuses, setShowAllStatuses] = useState(false);
   const [legendVisible, setLegendVisible] = useState(true);
-  // Daftar di bawah peta adalah lembar yang bisa ditarik: 0 = layar penuh tanpa peta,
-  // 1 = posisi awal, 2 = rendah (peta diperbesar).
-  const [sheetIndex, setSheetIndex] = useState(1);
-  const { height: windowHeight } = useWindowDimensions();
-  const [containerHeight, setContainerHeight] = useState(0);
-  const available = containerHeight || windowHeight;
-  const sheetPoints = sheetSnapPoints(available, windowHeight);
-  const mapExpanded = sheetIndex === 2;
-  const mapHeight = mapExpanded ? sheetPoints[2] : sheetPoints[1];
+  const [radiusOpen, setRadiusOpen] = useState(false);
 
-  const { data, error, loading, refreshing, reload, refresh } = useRemoteData(
+  const { data, error, loading, reload } = useRemoteData(
     () =>
       fetchWithCache<AreaData>(
         areaCacheKey('area', center.latitude, center.longitude, radius),
@@ -71,25 +53,8 @@ export default function MapScreen() {
     `area:${center.latitude},${center.longitude},${radius}`,
   );
 
-  const sortedReports = useMemo(() => {
-    const reports = data?.data.reports ?? [];
-    return reports
-      .map((report) => ({
-        report,
-        distance: distanceMeters(center, { latitude: report.lat, longitude: report.lng }),
-      }))
-      .sort((a, b) => a.distance - b.distance);
-  }, [data, center]);
-
-  const activeCount = sortedReports.filter(({ report }) => isActiveReport(report)).length;
-  const visibleReports = useMemo(
-    () =>
-      showAllStatuses
-        ? sortedReports
-        : sortedReports.filter(({ report }) => isActiveReport(report)),
-    [showAllStatuses, sortedReports],
-  );
-  const legendKinds = legendKindsFor(visibleReports.map(({ report }) => report));
+  const activeReports = useMemo(() => (data?.data.reports ?? []).filter(isActiveReport), [data]);
+  const legendKinds = legendKindsFor(activeReports);
 
   const mapMarkers = useMemo(
     () => [
@@ -101,7 +66,7 @@ export default function MapScreen() {
         title: 'Titik area',
         description: sourceLabel,
       },
-      ...visibleReports.map(({ report }) => ({
+      ...activeReports.map((report) => ({
         id: String(report.id),
         latitude: report.lat,
         longitude: report.lng,
@@ -111,88 +76,19 @@ export default function MapScreen() {
         tappable: true,
       })),
     ],
-    [center, sourceLabel, visibleReports],
+    [center, sourceLabel, activeReports],
   );
 
-  const useMyLocation = async () => {
+  const locateMe = async () => {
     const coords = await location.locate();
     if (coords) setCenter(coords, 'gps');
   };
 
-  const openReport = (reportId: number) => navigation.navigate('ReportDetail', { reportId });
-
-  const header = (
-    <View>
-      <View style={styles.controls}>
-        <AppButton
-          title="Lokasi saya"
-          icon="locate-outline"
-          onPress={useMyLocation}
-          loading={location.status === 'locating'}
-          compact
-          variant="outline"
-        />
-        <AppButton title="Titik awal" icon="school-outline" onPress={resetToDefault} compact variant="ghost" />
-      </View>
-      <Text style={styles.hint}>
-        {sourceLabel}. Tahan lama pada peta untuk memilih titik lain.
-      </Text>
-      {location.message ? <Banner tone="warning" message={location.message} /> : null}
-      <RadiusSelector value={radius} onChange={setRadius} />
-
-      {data?.fromCache ? (
-        <Banner
-          tone="warning"
-          message={`${toApiError(data.error).message} Menampilkan data tersimpan ${formatDateTime(data.savedAt)}.`}
-          actionLabel="Muat ulang"
-          onAction={reload}
-        />
-      ) : null}
-      {error && data ? (
-        <Banner tone="error" message={error.message} actionLabel="Coba lagi" onAction={reload} />
-      ) : null}
-
-      {data ? (
-        <ScoreCard
-          score={data.data.walkability.score}
-          label={data.data.walkability.label}
-          verifiedReportCount={data.data.walkability.verified_report_count}
-          disabilityBarrierCount={data.data.walkability.disability_barrier_count}
-          radius={radius}
-          environment={data.data.walkability.environment}
-        />
-      ) : null}
-
-      {data ? (
-        <View style={styles.listHeader}>
-          <Text style={styles.listTitle} accessibilityRole="header">
-            Laporan di area ini ({showAllStatuses ? sortedReports.length : activeCount})
-          </Text>
-          <Pressable
-            onPress={() => setShowAllStatuses((prev) => !prev)}
-            accessibilityRole="switch"
-            accessibilityState={{ checked: showAllStatuses }}
-            style={styles.toggle}
-          >
-            <Text style={styles.toggleText}>
-              {showAllStatuses ? 'Hanya yang aktif' : 'Semua status'}
-            </Text>
-          </Pressable>
-        </View>
-      ) : null}
-    </View>
-  );
+  const openSummary = () => navigation.navigate('Main', { screen: 'Ringkasan' });
 
   return (
-    <View
-      style={styles.container}
-      onLayout={(event) => setContainerHeight(event.nativeEvent.layout.height)}
-    >
-      <View
-        style={[styles.mapWrapper, { height: mapHeight }]}
-        importantForAccessibility={sheetIndex === 0 ? 'no-hide-descendants' : 'auto'}
-        accessibilityElementsHidden={sheetIndex === 0}
-      >
+    <View style={styles.container}>
+      <View style={styles.mapWrapper}>
         <OsmMap
           style={StyleSheet.absoluteFill}
           view={{ ...center, radius }}
@@ -201,11 +97,10 @@ export default function MapScreen() {
           userLocation={location.status === 'ready' ? location.coords : null}
           onLongPress={(coords) => setCenter(coords, 'map')}
           onMarkerPress={(id) => {
-            if (id !== 'center') openReport(Number(id));
+            if (id !== 'center') navigation.navigate('ReportDetail', { reportId: Number(id) });
           }}
-          accessibilityLabel="Peta laporan trotoar. Informasi yang sama tersedia pada daftar di bawah peta."
+          accessibilityLabel="Peta laporan trotoar. Daftar laporan yang sama tersedia di tab Ringkasan."
         />
-
         <View style={styles.mapActions}>
           <Pressable
             onPress={() => setLegendVisible((prev) => !prev)}
@@ -221,19 +116,29 @@ export default function MapScreen() {
             />
           </Pressable>
           <Pressable
-            onPress={() => setSheetIndex((prev) => (prev === 2 ? 1 : 2))}
+            onPress={() => setRadiusOpen((prev) => !prev)}
             accessibilityRole="button"
-            accessibilityLabel={mapExpanded ? 'Perkecil peta' : 'Perbesar peta'}
-            style={({ pressed }) => [styles.mapButton, pressed && styles.mapButtonPressed]}
-            testID="map-toggle-size"
+            accessibilityState={{ expanded: radiusOpen }}
+            accessibilityLabel={`Radius ${formatRadius(radius)}. Ubah radius area`}
+            style={({ pressed }) => [
+              styles.mapButton,
+              radiusOpen && styles.mapButtonActive,
+              pressed && styles.mapButtonPressed,
+            ]}
+            testID="map-toggle-radius"
           >
             <Ionicons
-              name={mapExpanded ? 'contract-outline' : 'expand-outline'}
+              name={radiusOpen ? 'radio-button-off-outline' : 'radio-button-on-outline'}
               size={22}
               color={COLORS.ink}
             />
           </Pressable>
         </View>
+        {radiusOpen ? (
+          <View style={styles.radiusPanel} testID="map-radius-panel">
+            <RadiusSlider value={radius} options={RADIUS_OPTIONS} onChange={setRadius} />
+          </View>
+        ) : null}
         {legendVisible ? (
           <View style={styles.legend}>
             <MapLegend kinds={legendKinds} />
@@ -241,80 +146,84 @@ export default function MapScreen() {
         ) : null}
       </View>
 
-      <BottomSheet
-        snapPoints={sheetPoints}
-        index={sheetIndex}
-        onIndexChange={setSheetIndex}
-        handleLabel={
-          sheetIndex === 0 ? 'Daftar layar penuh. Ketuk untuk menampilkan peta' : 'Ketuk untuk menampilkan daftar layar penuh'
-        }
-        testID="map-sheet"
-      >
-      <FlatList
-        style={styles.list}
-        contentContainerStyle={styles.listContent}
-        data={data ? visibleReports : []}
-        keyExtractor={({ report }) => String(report.id)}
-        ListHeaderComponent={header}
-        renderItem={({ item }) => (
-          <ReportListItem
-            report={item.report}
-            distance={item.distance}
-            onPress={() => openReport(item.report.id)}
+      <View style={styles.panel}>
+        <View style={styles.controls}>
+          <SearchField
+            placeholder="Cari lokasi"
+            value={source === 'search' ? pointLabel : null}
+            onPress={() => navigation.navigate('LocationSearch', { purpose: 'area' })}
+            accessibilityHint="Pilih titik area dari nama tempat atau jalan"
+            testID="map-search"
           />
-        )}
-        ListEmptyComponent={
-          loading && !data ? (
-            <LoadingView message="Memuat skor dan laporan area..." />
-          ) : error && !data ? (
-            <ErrorView message={error.message} onRetry={reload} />
-          ) : (
-            <EmptyView
-              icon="footsteps-outline"
-              title={showAllStatuses ? 'Belum ada laporan di radius ini' : 'Belum ada laporan aktif di radius ini'}
-              message="Kamu bisa menjadi yang pertama melaporkan kondisi trotoar di sini."
-              actionLabel="Buat laporan"
-              onAction={() => navigation.navigate('Main', { screen: 'Lapor' })}
-            />
-          )
-        }
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
-      />
-      </BottomSheet>
+          <IconButton
+            icon={source === 'gps' ? 'locate' : 'locate-outline'}
+            accessibilityLabel="Lokasi saya"
+            accessibilityHint="Jadikan lokasi kamu sebagai titik area"
+            loading={location.status === 'locating'}
+            onPress={() => void locateMe()}
+            testID="map-locate"
+          />
+        </View>
+        {location.message ? <Banner tone="warning" message={location.message} /> : null}
+
+        {data?.fromCache ? (
+          <Banner
+            tone="warning"
+            message={`${toApiError(data.error).message} Menampilkan data tersimpan ${formatDateTime(data.savedAt)}.`}
+            actionLabel="Muat ulang"
+            onAction={reload}
+          />
+        ) : null}
+        {loading && !data ? <LoadingView message="Memuat skor area..." /> : null}
+        {error && !data ? <ErrorView message={error.message} onRetry={reload} /> : null}
+        {data ? (
+          <ScoreCard
+            score={data.data.walkability.score}
+            label={data.data.walkability.label}
+            verifiedReportCount={data.data.walkability.verified_report_count}
+            radius={radius}
+            detail="link"
+            onOpenDetail={openSummary}
+          />
+        ) : null}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  // Warna latar sama dengan latar peta agar tidak ada celah saat peta mengecil di bawah lembar.
-  container: { flex: 1, backgroundColor: '#E8EEF0' },
-  mapWrapper: { width: '100%' },
+  container: { flex: 1, backgroundColor: COLORS.background },
+  // Warna latar sama dengan latar peta agar tidak ada kilatan putih sebelum tile termuat.
+  mapWrapper: { flex: 1, minHeight: 180, backgroundColor: '#E8EEF0' },
   mapActions: { position: 'absolute', top: SPACING.sm, right: SPACING.sm, gap: SPACING.sm },
   mapButton: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: COLORS.card,
+    backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: BORDER,
     borderColor: COLORS.ink,
     ...hardShadow(2),
   },
+  // Tombol yang panelnya sedang terbuka tampil tertekan (tanpa bayangan).
+  mapButtonActive: { transform: [{ translateX: 2 }, { translateY: 2 }], boxShadow: 'none' },
   mapButtonPressed: { transform: [{ translateX: 2 }, { translateY: 2 }], boxShadow: 'none' },
+  // Slider radius vertikal tepat di bawah tombol-tombol peta.
+  radiusPanel: { position: 'absolute', top: SPACING.sm + (44 + SPACING.sm) * 2, right: SPACING.sm },
   // Legenda tidak menangkap sentuhan agar peta di bawahnya tetap bisa digeser.
-  legend: { position: 'absolute', left: SPACING.sm, bottom: SPACING.sm, pointerEvents: 'none' },
-  list: { flex: 1 },
-  listContent: { paddingHorizontal: SPACING.lg, paddingTop: SPACING.xs, paddingBottom: SPACING.xl * 2 },
-  controls: { flexDirection: 'row', gap: SPACING.sm, marginBottom: SPACING.sm },
-  hint: { fontSize: 13, fontFamily: FONT.regular, color: COLORS.muted, marginBottom: SPACING.md },
-  listHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: SPACING.sm,
+  legend: { position: 'absolute', left: SPACING.sm, bottom: SPACING.xl, pointerEvents: 'none' },
+  panel: {
+    marginTop: -SPACING.md,
+    paddingTop: SPACING.lg,
+    paddingHorizontal: SPACING.lg,
+    backgroundColor: COLORS.background,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    borderWidth: BORDER,
+    borderBottomWidth: 0,
+    borderColor: COLORS.ink,
   },
-  listTitle: { fontSize: 16, fontFamily: FONT.bold, color: COLORS.text, flex: 1 },
-  toggle: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 8 },
-  toggleText: { color: COLORS.primaryDeep, fontFamily: FONT.bold, textDecorationLine: 'underline' },
+  controls: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: SPACING.md },
 });
