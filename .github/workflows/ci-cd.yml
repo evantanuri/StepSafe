@@ -1,0 +1,76 @@
+name: StepSafe CI/CD
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+concurrency:
+  group: stepsafe-cicd-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    name: CI - Typecheck & Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Backend typecheck & build
+        working-directory: backend
+        run: |
+          npm ci
+          npm run typecheck
+          npm run build
+
+      - name: Integration typecheck & build
+        if: hashFiles('integration/package.json') != ''
+        working-directory: integration
+        run: |
+          npm ci
+          npm run typecheck
+          npm run build
+
+  deploy:
+    name: CD - Deploy to VM Argos & STB
+    runs-on: [self-hosted, vm-argos]
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - name: Deploy backend & gateway on VM Argos
+        run: |
+          set -e
+          cd /home/evan/StepSafe
+          git fetch origin main
+          git checkout main
+          git reset --hard origin/main
+          docker compose up -d --build core-service gateway
+          sleep 3
+          curl -fsS --retry 5 --retry-delay 3 http://localhost:8088/api/health
+          echo ""
+
+      - name: Deploy backend & gateway on STB via NetBird SSH
+        run: |
+          STB_HOST="root@100.77.110.83"
+          if ssh -o BatchMode=yes -o ConnectTimeout=8 -o StrictHostKeyChecking=accept-new "$STB_HOST" "echo STB reachable"; then
+            ssh -o BatchMode=yes -o ConnectTimeout=10 "$STB_HOST" '
+              set -e
+              cd /www/stepsafe
+              git fetch origin main
+              git checkout main
+              git reset --hard origin/main
+              docker compose up -d --build core-service gateway
+              sleep 3
+              curl -fsS --retry 5 --retry-delay 3 http://localhost:8088/api/health
+              echo ""
+            '
+          else
+            echo "::warning::STB (100.77.110.83) sedang offline atau belum tersambung NetBird. Deploy ke VM Argos berhasil; STB dapat di-pull saat sudah online."
+          fi
