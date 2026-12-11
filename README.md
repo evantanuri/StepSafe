@@ -2,10 +2,12 @@
 
 **StepSafe** adalah sistem intelijen *walkability* dan aksesibilitas pejalan kaki perkotaan (Tema 1: Smart City & Mobility, adaptasi konsep *JalanKami*) untuk Tugas Besar gabungan mata kuliah **II3160 Teknologi Sistem Terintegrasi (TST)** dan **II3140 Pengembangan Aplikasi Web & Mobile (PWAM)** di STEI ITB.
 
-- **URL Live Microservice (Base API):** `https://stepsafe.stei.fun/api`
-- **Health Check:** `https://stepsafe.stei.fun/api/health`
-- **Dokumentasi Interaktif (Swagger UI):** `https://stepsafe.stei.fun/api/docs`
-- **Kontrak OpenAPI 3.0.3:** [`backend/openapi.yaml`](backend/openapi.yaml)
+- **URL Live Core Microservice (Base API):** `https://stepsafe.stei.fun/api`
+- **Health Check Core Service:** `https://stepsafe.stei.fun/api/health`
+- **Swagger UI Core Service:** `https://stepsafe.stei.fun/api/docs`
+- **URL Live Layanan Integrasi (Tugas 3):** `https://stepsafe-int.stei.fun/api`
+- **Health Check & Swagger Integrasi:** `https://stepsafe-int.stei.fun/api/health` · `https://stepsafe-int.stei.fun/docs`
+- **Kontrak OpenAPI 3.0.3:** [`backend/openapi.yaml`](backend/openapi.yaml) · [`integration/openapi.yaml`](integration/openapi.yaml)
 - **Repositori GitHub:** `https://github.com/evantanuri/StepSafe`
 
 ## Anggota Kelompok & Pembagian Peran
@@ -177,7 +179,7 @@ docker compose up -d --build db core-service gateway
 
 ### Produksi di STB (`/www/stepsafe`)
 ```bash
-git clone -b develop https://github.com/evantanuri/StepSafe.git /www/stepsafe
+git clone -b main https://github.com/evantanuri/StepSafe.git /www/stepsafe
 cd /www/stepsafe
 cp .env.example .env
 # Isi POSTGRES_PASSWORD, JWT_SECRET acak, dan TUNNEL_TOKEN di .env (jangan pernah di-commit)
@@ -185,8 +187,35 @@ docker compose up -d --build
 docker compose ps
 ```
 
+---
+
+## 7. Layanan Integrasi Lintas Kelompok (Tugas 3)
+
+Sesuai arahan spesifikasi Tugas 3 (Slide 11 & 12), layanan integrasi dijalankan **di luar STB** (pada VM Argos terpisah, port `4000` dengan `systemd` + Cloudflare Tunnel `k01-stepsafe-int`) agar RAM STB tetap fokus pada core microservice.
+
+- **Base URL:** `https://stepsafe-int.stei.fun/api`
+- **Swagger UI:** `https://stepsafe-int.stei.fun/docs`
+- **Mitra yang Diintegrasikan:**
+  1. **StepSafe (K01 - Sendiri):** `GET /api/walkability`, `GET /api/insights` (`https://stepsafe.stei.fun/api`).
+  2. **BerangkatPas (K02 - Emir & Ghaisan):** `POST /api/v1/recommendations/preview` (`https://tubesenamsks.stei.site`) untuk rekomendasi jam berangkat jalan kaki adaptif + buffer cuaca.
+  3. **CuliNear (K02 The Deadliners - Tiara & Salsabila):** `GET /api/partner/tempat`, `GET /api/partner/ulasan` (`https://thedeadliners.stei.site/api`) untuk destinasi kuliner ramah akses/disabilitas.
+- **Ketahanan Gangguan:** Timeout 8 detik, cache memori TTL 15 menit, dan *graceful degradation* (tetap merespons `HTTP 200` walaupun salah satu STB mitra sedang offline).
+- **Detail lengkap & contoh pengujian:** lihat [`integration/README.txt`](integration/README.txt).
+
+---
+
+## 8. High Availability Backup (VM Argos) & CI/CD Pipeline
+
+- **Production Backup & Auto-Failover/Failback:** Salinan penuh Docker stack (`db`, `core-service`, `gateway`) berjalan *warm standby* di VM Argos. Service pengawas (`stepsafe-failover.service`) memantau STB lewat jaringan VPN NetBird (`100.77.110.83:8088/api/health`) setiap 15 detik: jika STB offline, `tunnel` VM otomatis menyala (~20 detik failover); jika STB kembali sehat, VM otomatis menyinkronkan kode lalu mematikan `tunnel` (failback).
+- **CI/CD GitHub Actions ([`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml)):**
+  - **CI (Cloud `ubuntu-latest`):** Otomatis menjalankan `npm ci`, `typecheck`, dan `build` untuk `backend/` & `integration/` di setiap push/PR ke `develop` dan `main`.
+  - **CD (Self-Hosted Runner `vm-argos`):** Otomatis melakukan `git pull` dan `docker compose up -d --build core-service gateway` ke **VM Argos** dan **STB** (via SSH Key NetBird) setiap kali ada push ke `main` setelah CI lolos.
+
 ## Dokumen Lain di Repositori Ini
-- [`backend/openapi.yaml`](backend/openapi.yaml) : Spesifikasi OpenAPI 3.0.3.
+- [`backend/openapi.yaml`](backend/openapi.yaml) : Spesifikasi OpenAPI 3.0.3 Core Service.
+- [`integration/README.txt`](integration/README.txt) : Dokumentasi Layanan Integrasi Tugas 3.
+- [`integration/openapi.yaml`](integration/openapi.yaml) : Spesifikasi OpenAPI 3.0.3 Layanan Integrasi.
+- [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml) : Pipeline CI/CD GitHub Actions.
 - [`PLAN.md`](PLAN.md) : Arsitektur target, DDD, kontrak API, dan timeline.
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) : Panduan kolaborasi Git dan kepemilikan modul.
 - [`AGENTS.md`](AGENTS.md) : Panduan konteks dan aturan STB untuk AI coding agent.
