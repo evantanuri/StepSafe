@@ -4,9 +4,14 @@ Anggota A (TST): Evan Nathanael Tanuri (18224019)
 Anggota B (PWAM): Satria Guna Darma (18224011)
 
 =====================================================================
-1. DESKRIPSI LAYANAN GABUNGAN
+1. DESKRIPSI & URL LAYANAN GABUNGAN (LIVE)
 =====================================================================
-Layanan ini berjalan DI LUAR STB (di laptop atau VM terpisah) untuk
+URL Publik (Base API) : https://stepsafe-int.stei.fun/api
+Health Check          : https://stepsafe-int.stei.fun/api/health
+Swagger UI (OpenAPI)  : https://stepsafe-int.stei.fun/docs
+Lokasi Deploy         : VM Argos (di luar STB, systemd port 4000 + Cloudflare Tunnel k01-stepsafe-int)
+
+Layanan ini berjalan DI LUAR STB (di VM Argos terpisah) untuk
 menggabungkan layanan inti StepSafe dengan dua layanan kelompok mitra:
   1) StepSafe (Kelompok Sendiri - K01)
      URL      : https://stepsafe.stei.fun/api
@@ -51,21 +56,21 @@ Swagger UI tersedia di: http://localhost:4000/docs
 Health check          : http://localhost:4000/api/health
 
 =====================================================================
-4. CONTOH PENGUJIAN (CURL)
+4. CONTOH PENGUJIAN (CURL LIVE)
 =====================================================================
 # 1. Cek kesehatan layanan integrasi dan 3 upstream
-curl -s http://localhost:4000/api/health
+curl -s https://stepsafe-int.stei.fun/api/health
 
-# 2. Ambil daftar destinasi kuliner ramah disabilitas dari CuliNear
-curl -s "http://localhost:4000/api/destinations?accessibleOnly=true"
+# 2. Ambil daftar destinasi kuliner ramah disabilitas dari CuliNear (dengan jarak Haversine)
+curl -s "https://stepsafe-int.stei.fun/api/destinations?lat=-6.8915&lng=107.6107&radius=2000&accessibleOnly=true"
 
 # 3. Buat rencana perjalanan gabungan (StepSafe + BerangkatPas + CuliNear)
-curl -s -X POST http://localhost:4000/api/trip-plan \
+curl -s -X POST https://stepsafe-int.stei.fun/api/trip-plan \
   -H "Content-Type: application/json" \
   -d '{
     "origin": { "lat": -6.8915, "lng": 107.6107, "label": "Kampus ITB Ganesha" },
-    "destination": { "lat": -6.9175, "lng": 107.6191, "label": "Warung Nasi Ibu Rasti" },
-    "date": "2026-12-10",
+    "destination": { "lat": -6.9175, "lng": 107.6191, "label": "Alun-Alun Bandung" },
+    "date": "2026-12-12",
     "arrivalTime": "12:00",
     "mode": "walk",
     "radius": 500
