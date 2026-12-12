@@ -10,7 +10,8 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://stepsafe.stei.fun/api"
+        "EXPO_PUBLIC_API_URL": "https://stepsafe.stei.fun/api",
+        "EXPO_PUBLIC_INTEGRATION_URL": "https://stepsafe-int.stei.fun/api"
       }
     },
     "production": {
@@ -19,7 +20,8 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://stepsafe.stei.fun/api"
+        "EXPO_PUBLIC_API_URL": "https://stepsafe.stei.fun/api",
+        "EXPO_PUBLIC_INTEGRATION_URL": "https://stepsafe-int.stei.fun/api"
       }
     }
   }
